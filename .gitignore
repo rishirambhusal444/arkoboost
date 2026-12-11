@@ -37,6 +37,15 @@ build/
 dist/
 *.egg-info/
 
+# Android / Gradle build outputs
+.gradle/
+local.properties
+android/app/build/
+android/.gradle/
+android/local.properties
+*.jks
+*.keystore
+
 # Coverage / Testing
 .coverage
 htmlcov/

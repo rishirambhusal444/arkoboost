@@ -1,62 +1,36 @@
-# newyoutubers
+# Arkoboost
 
-Minimal Django project to:
-- let user connect Google account
-- scan the user's YouTube subscriptions using YouTube Data API v3
-- store scan results in a profile
+Arkoboost is a Django web app for username/password accounts, YouTube tasks, and OCR-based handle records. A user's YouTube profile can be connected later; Google OAuth is not required to create an account or use the current manual-login flow.
 
-## Run in VS Code (Windows PowerShell)
+## Live test site
 
-1. Open folder:
-```powershell
-cd C:\Users\SSS\Desktop\running_projects\newyoutubers-main
-code .
-```
+- Web app: <https://arkoboost.onrender.com>
+- Create an account at `/signup/` with a username and password.
+- The free Render service may sleep when idle, so its first request after a pause can take longer.
 
-2. Create virtual env:
-```powershell
-python -m venv .venv --system-site-packages --without-pip
-```
+## OCR and account data
 
-3. Run Django commands using `.venv` python:
-```powershell
-.\.venv\Scripts\python manage.py check
-```
+- OCR is sent to OCR.Space using `OCRSPACE_API_KEY`.
+- The app stores extracted handles and scan results in PostgreSQL. It does not keep submitted screenshots as user records.
+- Set `DATABASE_URL` to the Neon PostgreSQL connection string in the hosting service.
 
-4. Set environment variables (replace values):
-```powershell
+## Deploy on Render
 
-$env:YOUTUBE_REDIRECT_URI="http://127.0.0.1:8000/auth/google/callback/"
-$env:YOUTUBE_TARGET_CHANNEL_ID="UC-7jV2U-Y0-z_V-Y5-Y-Y0A" # Replace with your target channel ID
-```
+The `render.yaml` blueprint defines a free Python web service. It expects `DATABASE_URL` and `OCRSPACE_API_KEY` as environment variables. `DJANGO_SUPERUSER_PASSWORD` is optional; when supplied, the startup command can create the Django admin account. Normal users can sign up without an admin account.
 
-5. Run migrations:
-```powershell
-.\.venv\Scripts\python manage.py makemigrations
-.\.venv\Scripts\python manage.py migrate
-```
+Render's free service and Neon free database are subject to each provider's current limits. The web service does not have persistent local file storage.
 
-6. Start app:
-```powershell
-.\.venv\Scripts\python manage.py runserver
-```
+## Android app
 
-7. Open:
-`http://127.0.0.1:8000/`
+The `android/` folder contains a small Android WebView app that opens the live site. It includes Android's image picker for the OCR upload form. The app needs an internet connection and a working hosted site; the APK is a mobile wrapper, not an offline copy of the Django backend.
 
-## Google Cloud setup notes
+Open the `android/` folder in Android Studio and build the `app` debug variant, or run `gradlew.bat assembleDebug` from that folder. The generated test APK is at `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-- Enable **YouTube Data API v3**.
-- Configure OAuth consent screen.
-- Add redirect URI:
-  `http://127.0.0.1:8000/auth/google/callback/`
-- Use scope:
-  `https://www.googleapis.com/auth/youtube.readonly`
+## Run the Django app locally
 
-## Lightweight OCR for Render Free Tier
+1. Create and activate a Python virtual environment.
+2. Install dependencies with `pip install -r requirements.txt`.
+3. Copy `.env.example` to `.env` and set local values, including a database URL and OCR.Space key if testing OCR.
+4. Run `python manage.py migrate` and then `python manage.py runserver`.
 
-- Set `OCRSPACE_API_KEY` in Render environment variables (free key from OCR.Space).
-- Optional compatibility alias: `OCR_SPACE_API_KEY` (either one works).
-- OCR is now API-only via OCR.Space (no local Tesseract fallback).
-- Images are preprocessed/compressed, OCR requests retry on timeout, and duplicate images are cached.
-# arkoboost
+Never commit `.env`, `.env.local`, database connection strings, or API keys.
