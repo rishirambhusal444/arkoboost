@@ -11,6 +11,7 @@ from .models import (
     ManualFacebookProfile,
     ManualSubscribeProfile,
     ManualSubscribeTaskAssign,
+    OCRScanResult,
     SubscriberProfile,
     TopUserSubscribeTask,
     User,
@@ -353,6 +354,22 @@ class VerificationImageAdmin(admin.ModelAdmin):
     search_fields = ("user__username", "user__email", "image")
     list_filter = ("scanned_status", "created_at")
     readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(OCRScanResult)
+class OCRScanResultAdmin(admin.ModelAdmin):
+    list_display = ("id", "user", "platform", "scan_status", "verified_count", "created_at")
+    search_fields = ("user__username", "user__email", "platform", "scan_status")
+    list_filter = ("platform", "scan_status", "created_at")
+    readonly_fields = (
+        "user",
+        "platform",
+        "extracted_handles",
+        "matched_targets",
+        "scan_status",
+        "verified_count",
+        "created_at",
+    )
 
 
 class AdminVideoForm(forms.ModelForm):

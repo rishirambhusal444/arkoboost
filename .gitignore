@@ -44,3 +44,6 @@ htmlcov/
 verification_images/
 verification_images/
 .venv/
+.neon
+node_modules/
+.env.local

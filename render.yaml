@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    startCommand: python manage.py migrate && python manage.py create_superuser && gunicorn newyoutuber.wsgi:application --workers 2 --timeout 120
+    startCommand: python manage.py migrate && python manage.py create_superuser && gunicorn newyoutuber.wsgi:application --workers 1 --timeout 120
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.9"
@@ -23,14 +23,6 @@ services:
       - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
       - key: OCRSPACE_API_KEY
-        sync: false
-      - key: YOUTUBE_CLIENT_ID
-        sync: false
-      - key: YOUTUBE_CLIENT_SECRET
-        sync: false
-      - key: YOUTUBE_REDIRECT_URI
-        value: "https://arkoboost.onrender.com/auth/google/callback/"
-      - key: YOUTUBE_TARGET_CHANNEL_ID
         sync: false
       - key: APP_TIME_ZONE
         value: "Asia/Kathmandu"

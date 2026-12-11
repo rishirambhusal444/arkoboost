@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Manual Profile - Arkoboost{% endblock %}
+{% block title %}Account Profile - Arkoboost{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'subscribers/css/profile.css' %}">
@@ -18,7 +18,7 @@
 {% block content %}
     <div class="container profile-shell profile-theme-{{ profile_theme }}">
         <section class="tasks-entry">
-            <p style="margin:0 0 0.7rem 0;font-weight:700;color:#f97316;">Manual Profile (No Google)</p>
+            <p style="margin:0 0 0.7rem 0;font-weight:700;color:#f97316;">Your Account Profile</p>
             <div class="task-cta-panel">
                 <div class="task-cta-buttons">
                     {% if profile.google_subject_id %}
@@ -33,7 +33,7 @@
             <div style="margin-top:0.8rem;display:flex;gap:0.6rem;flex-wrap:wrap;">
                 <a href="{% url 'subscribers:enter_youtube_tasks_manual' %}?edit=1" class="btn btn-secondary">Edit YouTube Handle</a>
                 <a href="{% url 'subscribers:facebook_tasks_manual_enter' %}" class="btn btn-secondary">Edit Facebook Link</a>
-                <a href="{% url 'subscribers:google_connect' %}" class="btn btn-primary">Connect Google</a>
+                <span class="profile-note" role="status">YouTube profile linking can be added later.</span>
                 {% if user.is_staff %}
                     <a href="/admin/subscribers/adminvideo/" class="btn btn-primary">Manage Task Videos (Admin)</a>
                 {% endif %}

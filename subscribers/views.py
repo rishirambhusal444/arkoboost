@@ -37,10 +37,10 @@ from .models import (
     ManualFacebookProfile,
     ManualSubscribeProfile,
     ManualSubscribeTaskAssign,
+    OCRScanResult,
     SubscriberProfile,
     TopUserSubscribeTask,
     User,
-    VerificationImage,
     Video,
     VideoProfile,
     VideoWatchTask,
@@ -1249,21 +1249,15 @@ def _get_or_create_user_for_google(userinfo: dict):
     if email:
         user = User.objects.filter(email__iexact=email).first()
 
-    is_staff_email = email.startswith("rishirambhusal")
-
     if user is None:
         username_seed = email.split("@")[0] if email else f"youtube_{google_subject_id[:16]}"
         user = User.objects.create_user(
             username=_build_unique_username(username_seed),
             email=email,
-            is_staff=is_staff_email,
             account_mode=User.ACCOUNT_MODE_GOOGLE,
         )
     else:
         updated = False
-        if is_staff_email and not user.is_staff:
-            user.is_staff = True
-            updated = True
         if email and user.email.lower() != email:
             user.email = email
             updated = True
@@ -1415,11 +1409,13 @@ def signup(request):
                 username=username,
                 email=email,
                 password=password,
-                is_staff=username.startswith("rishirambhusal"),
                 account_mode=User.ACCOUNT_MODE_MANUAL,
             )
             login(request, user)
-            messages.success(request, "Account created successfully. Please connect your Google account to use analytics.")
+            messages.success(
+                request,
+                "Account created successfully. You can connect a YouTube profile later for channel features.",
+            )
             return redirect("subscribers:home")
         except Exception as exc:
             messages.error(request, f"Signup failed: {exc}")
@@ -1638,6 +1634,15 @@ def _extract_text_from_uploaded_image(uploaded_file) -> str:
 
 def _extract_handles_from_text(raw_text: str) -> set[str]:
     return {match.group(1).strip().lower() for match in HANDLE_REGEX.finditer(raw_text or "") if match.group(1).strip()}
+
+
+def _create_ocr_scan_result(user, platform: str, extracted_text: str) -> OCRScanResult:
+    handles = sorted(f"@{handle}" for handle in _extract_handles_from_text(extracted_text))
+    return OCRScanResult.objects.create(
+        user=user,
+        platform=platform,
+        extracted_handles=handles,
+    )
 
 
 def _normalize_facebook_profile_url(raw_value: str) -> str:
@@ -1914,7 +1919,11 @@ def make_facebook_verify_from_image(request):
         return redirect("subscribers:facebook_tasks_manual")
 
     extracted_text = _extract_text_from_uploaded_image(uploaded_file)
-    request.session["last_ocr_text"] = (extracted_text or "")[:5000]
+    scan_result = _create_ocr_scan_result(
+        request.user,
+        OCRScanResult.PLATFORM_FACEBOOK,
+        extracted_text,
+    )
     lowered_text = re.sub(r"[^a-z0-9]+", " ", (extracted_text or "").lower())
     has_follow_signal = "following" in lowered_text
     if not has_follow_signal:
@@ -1928,17 +1937,8 @@ def make_facebook_verify_from_image(request):
                 matched_rows.append(row)
 
     if not matched_rows:
-        try:
-            uploaded_file.seek(0)
-        except Exception:
-            pass
-        VerificationImage.objects.create(
-            user=request.user,
-            image=uploaded_file,
-            scanned_status=False,
-            scanned_at=None,
-            extracted_text=extracted_text.strip(),
-        )
+        scan_result.scan_status = OCRScanResult.STATUS_NO_MATCH
+        scan_result.save(update_fields=["scan_status"])
         request.session["show_filter_guide"] = True
         request.session["facebook_verify_error"] = "Upload a screenshot that clearly shows the followed Facebook page/profile."
         return redirect("subscribers:facebook_tasks_manual")
@@ -1963,6 +1963,17 @@ def make_facebook_verify_from_image(request):
                 total_verified=F("total_verified") + increment
             )
 
+    scan_result.matched_targets = sorted(
+        {
+            row.target_profile.profile_url
+            or row.target_profile.name
+            or row.target_profile.user.username
+            for row in matched_rows
+        }
+    )
+    scan_result.scan_status = OCRScanResult.STATUS_ACCEPTED
+    scan_result.verified_count = verified_count
+    scan_result.save(update_fields=["matched_targets", "scan_status", "verified_count"])
     request.session["facebook_last_scan_matched"] = verified_count
     messages.success(request, f"Facebook verify complete. Tasks verified: {verified_count}.")
     return redirect("subscribers:facebook_tasks_manual")
@@ -2762,25 +2773,18 @@ def make_verify_from_images(request):
     loyal_score_gained = 0
 
     extracted_text = _extract_text_from_uploaded_image(uploaded_file)
-    request.session["last_ocr_text"] = (extracted_text or "")[:5000]
+    scan_result = _create_ocr_scan_result(
+        request.user,
+        OCRScanResult.PLATFORM_YOUTUBE,
+        extracted_text,
+    )
     lowered_text = (extracted_text or "").lower()
 
     loyal_hits = sum(1 for keyword in LOYAL_SCORE_KEYWORDS if keyword in lowered_text)
     loyal_score_gained += loyal_hits
 
-    # Strong gate 1: if loyal score is zero, store image for review and stop verification.
+    # Reject scans that do not contain the expected activity signals.
     if loyal_score_gained <= 0:
-        try:
-            uploaded_file.seek(0)
-        except Exception:
-            pass
-        VerificationImage.objects.create(
-            user=request.user,
-            image=uploaded_file,
-            scanned_status=False,
-            scanned_at=None,
-            extracted_text=extracted_text.strip(),
-        )
         request.session["manual_verify_row_error"] = "Upload real screenshot image"
         request.session["show_filter_guide"] = True
         return redirect("subscribers:youtube_tasks_manual")
@@ -2848,6 +2852,18 @@ def make_verify_from_images(request):
                 owner_profile.total_verified = int(owner_profile.total_verified or 0) + int(increment or 0)
                 owner_profile.save(update_fields=["total_verified", "updated_at"])
 
+    scan_result.matched_targets = sorted(
+        {
+            f"@{_normalize_handle(row.target_profile.handle)}"
+            for row in matched_rows
+            if _normalize_handle(row.target_profile.handle)
+        }
+    )
+    scan_result.scan_status = (
+        OCRScanResult.STATUS_ACCEPTED if matched_rows else OCRScanResult.STATUS_NO_MATCH
+    )
+    scan_result.verified_count = verified_count
+    scan_result.save(update_fields=["matched_targets", "scan_status", "verified_count"])
     status_message = (   
         f"Scan complete. Tasks verified: {verified_count}. "   
         f"Match score gained: {score_gained_from_matches}. Loyal score gained: {loyal_score_gained}."   

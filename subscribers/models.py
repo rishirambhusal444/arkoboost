@@ -495,6 +495,48 @@ class VerificationImage(models.Model):
         return f"{self.user.username} verification image {self.id}"
 
 
+class OCRScanResult(models.Model):
+    PLATFORM_YOUTUBE = "youtube"
+    PLATFORM_FACEBOOK = "facebook"
+    PLATFORM_CHOICES = [
+        (PLATFORM_YOUTUBE, "YouTube"),
+        (PLATFORM_FACEBOOK, "Facebook"),
+    ]
+
+    STATUS_ACCEPTED = "accepted"
+    STATUS_NO_MATCH = "no_match"
+    STATUS_REJECTED = "rejected"
+    STATUS_CHOICES = [
+        (STATUS_ACCEPTED, "Accepted"),
+        (STATUS_NO_MATCH, "No match"),
+        (STATUS_REJECTED, "Rejected"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="ocr_scan_results",
+    )
+    platform = models.CharField(max_length=16, choices=PLATFORM_CHOICES, db_index=True)
+    extracted_handles = models.JSONField(default=list, blank=True)
+    matched_targets = models.JSONField(default=list, blank=True)
+    scan_status = models.CharField(
+        max_length=16,
+        choices=STATUS_CHOICES,
+        default=STATUS_REJECTED,
+        db_index=True,
+    )
+    verified_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "ocr_scan_result"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user.username} {self.platform} OCR scan {self.id}"
+
+
 class AdminVideo(models.Model):
     home_video_file = models.FileField(upload_to="admin_videos/", blank=True, null=True)
     task_video_file_subscribe = models.FileField(upload_to="admin_videos/", blank=True, null=True)
