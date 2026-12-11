@@ -1,24 +1,14 @@
 services:
   - type: web
     name: arkoboost
-    env: python
+    runtime: python
     plan: free
-    disks:
-      - name: media-disk
-        mountPath: /opt/render/project/src/media
-        sizeGB: 1
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    startCommand: python manage.py migrate && python manage.py create_superuser && gunicorn newyoutuber.wsgi:application
+    startCommand: python manage.py migrate && python manage.py create_superuser && gunicorn newyoutuber.wsgi:application --workers 2 --timeout 120
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.9"
       - key: DATABASE_URL
-        fromDatabase:
-          name: arkoboost-db
-          property: connectionString
-      - key: DJANGO_SUPERUSER_USERNAME
-        value: superadmin
-      - key: DJANGO_SUPERUSER_EMAIL
-        value: admin@example.com
-      - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
       - key: DJANGO_SECRET_KEY
         generateValue: true
@@ -26,9 +16,21 @@ services:
         value: "False"
       - key: DJANGO_ALLOWED_HOSTS
         value: "arkoboost.onrender.com,.onrender.com"
-      - key: MEDIA_ROOT
-        value: "/opt/render/project/src/media"
-
-databases:
-  - name: arkoboost-db
-    plan: free
+      - key: DJANGO_SUPERUSER_USERNAME
+        value: superadmin
+      - key: DJANGO_SUPERUSER_EMAIL
+        value: admin@example.com
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+      - key: OCRSPACE_API_KEY
+        sync: false
+      - key: YOUTUBE_CLIENT_ID
+        sync: false
+      - key: YOUTUBE_CLIENT_SECRET
+        sync: false
+      - key: YOUTUBE_REDIRECT_URI
+        value: "https://arkoboost.onrender.com/auth/google/callback/"
+      - key: YOUTUBE_TARGET_CHANNEL_ID
+        sync: false
+      - key: APP_TIME_ZONE
+        value: "Asia/Kathmandu"
