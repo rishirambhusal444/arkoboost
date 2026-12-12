@@ -61,6 +61,14 @@
     .watch-link-save:hover {
         background: #0a4fb4;
     }
+    .watch-link-error {
+        margin: 0 0 1rem;
+        padding: 0.7rem 0.85rem;
+        border: 1px solid #f3a6a6;
+        border-radius: 8px;
+        color: #9d1c1c;
+        background: #fff0f0;
+    }
     @media (max-width: 640px) {
         .watch-link-row,
         .watch-link-controls {
@@ -80,26 +88,27 @@
         <p class="text-muted">Use a public YouTube watch, Shorts, or youtu.be link. Leave unused rows empty.</p>
 
         {% with v1=my_videos.0 v2=my_videos.1 v3=my_videos.2 %}
-        <form method="post" action="{% url 'subscribers:save_watch_video_link' %}" id="watch-video-links-form">
+        <form method="post" action="{% url 'subscribers:save_watch_video_link' %}" id="watch-video-links-form" autocomplete="off">
             {% csrf_token %}
+            <p id="watch-link-form-error" class="watch-link-error" role="alert" hidden></p>
             <div class="watch-link-row">
                 <label class="watch-link-label" for="video_url_1">Video 1</label>
                 <div class="watch-link-controls">
-                    <input id="video_url_1" name="video_url_1" type="url" class="form-control video-link-input" placeholder="Paste a YouTube video link" value="{% if v1 %}{{ v1.video_url }}{% endif %}" data-saved="{% if v1 %}true{% else %}false{% endif %}">
+                    <input id="video_url_1" name="video_url_1" type="url" autocomplete="off" class="form-control video-link-input" placeholder="Paste a YouTube video link" value="{% if v1 %}{{ v1.video_url }}{% endif %}" data-saved="{% if v1 %}true{% else %}false{% endif %}">
                     <button type="button" class="btn btn-outline-primary edit-video-link" data-input="video_url_1">{% if v1 %}Edit link{% else %}Add link{% endif %}</button>
                 </div>
             </div>
             <div class="watch-link-row">
                 <label class="watch-link-label" for="video_url_2">Video 2</label>
                 <div class="watch-link-controls">
-                    <input id="video_url_2" name="video_url_2" type="url" class="form-control video-link-input" placeholder="Paste a YouTube video link" value="{% if v2 %}{{ v2.video_url }}{% endif %}" data-saved="{% if v2 %}true{% else %}false{% endif %}">
+                    <input id="video_url_2" name="video_url_2" type="url" autocomplete="off" class="form-control video-link-input" placeholder="Paste a YouTube video link" value="{% if v2 %}{{ v2.video_url }}{% endif %}" data-saved="{% if v2 %}true{% else %}false{% endif %}">
                     <button type="button" class="btn btn-outline-primary edit-video-link" data-input="video_url_2">{% if v2 %}Edit link{% else %}Add link{% endif %}</button>
                 </div>
             </div>
             <div class="watch-link-row">
                 <label class="watch-link-label" for="video_url_3">Video 3</label>
                 <div class="watch-link-controls">
-                    <input id="video_url_3" name="video_url_3" type="url" class="form-control video-link-input" placeholder="Paste a YouTube video link" value="{% if v3 %}{{ v3.video_url }}{% endif %}" data-saved="{% if v3 %}true{% else %}false{% endif %}">
+                    <input id="video_url_3" name="video_url_3" type="url" autocomplete="off" class="form-control video-link-input" placeholder="Paste a YouTube video link" value="{% if v3 %}{{ v3.video_url }}{% endif %}" data-saved="{% if v3 %}true{% else %}false{% endif %}">
                     <button type="button" class="btn btn-outline-primary edit-video-link" data-input="video_url_3">{% if v3 %}Edit link{% else %}Add link{% endif %}</button>
                 </div>
             </div>
@@ -111,6 +120,8 @@
 
 <script>
     (function () {
+        const form = document.getElementById("watch-video-links-form");
+        const errorBox = document.getElementById("watch-link-form-error");
         document.querySelectorAll(".video-link-input[data-saved='true']").forEach(function (input) {
             input.readOnly = true;
         });
@@ -123,6 +134,64 @@
                 button.textContent = "Editing";
             });
         });
+        if (form && errorBox) {
+            form.addEventListener("submit", function (event) {
+                const seenVideoIds = new Set();
+                let hasVideo = false;
+                errorBox.hidden = true;
+                errorBox.textContent = "";
+
+                for (const input of form.querySelectorAll(".video-link-input")) {
+                    const rawUrl = input.value.trim();
+                    if (!rawUrl) continue;
+                    hasVideo = true;
+
+                    let parsedUrl;
+                    try {
+                        parsedUrl = new URL(rawUrl);
+                    } catch (_error) {
+                        errorBox.textContent = "Enter a valid YouTube video link in each filled row.";
+                        errorBox.hidden = false;
+                        input.focus();
+                        event.preventDefault();
+                        return;
+                    }
+
+                    let host = parsedUrl.hostname.toLowerCase();
+                    if (host.startsWith("www.")) host = host.slice(4);
+                    const pathParts = parsedUrl.pathname.split("/").filter(Boolean);
+                    let videoId = "";
+                    if (host === "youtu.be") {
+                        videoId = pathParts[0] || "";
+                    } else if (host === "youtube.com" || host.endsWith(".youtube.com")) {
+                        if (parsedUrl.pathname === "/watch") videoId = parsedUrl.searchParams.get("v") || "";
+                        else if (["shorts", "embed"].includes(pathParts[0])) videoId = pathParts[1] || "";
+                    }
+
+                    if (!videoId) {
+                        errorBox.textContent = "Use a YouTube watch, Shorts, or youtu.be video link.";
+                        errorBox.hidden = false;
+                        input.focus();
+                        event.preventDefault();
+                        return;
+                    }
+                    if (seenVideoIds.has(videoId)) {
+                        errorBox.textContent = "The same video is in more than one row. Keep it in one row and leave the others empty, or use different videos.";
+                        errorBox.hidden = false;
+                        input.focus();
+                        event.preventDefault();
+                        return;
+                    }
+                    seenVideoIds.add(videoId);
+                }
+
+                if (!hasVideo) {
+                    errorBox.textContent = "Add at least one YouTube video link before saving.";
+                    errorBox.hidden = false;
+                    event.preventDefault();
+                }
+            });
+        }
     })();
 </script>
 {% endblock %}
