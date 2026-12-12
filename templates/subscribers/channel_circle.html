@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ circle.name }} - Community Circles{% endblock %}
+
+{% block extra_css %}
+    .circle-page { max-width: 980px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+    .circle-back { display: inline-block; margin: .2rem 0 1rem; color: #a90000; text-decoration: none; font-weight: 700; }
+    .circle-back:hover { text-decoration: underline; }
+    .circle-banner { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.4rem; padding: clamp(1.4rem, 4vw, 2.5rem); border-radius: 21px; color: #fff; background: linear-gradient(130deg, #a90000, #ed3d3d 68%, #ff806b); box-shadow: 0 16px 36px rgba(186, 0, 0, .16); }
+    .circle-banner-copy { max-width: 650px; }
+    .circle-eyebrow { font-size: .8rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .86; }
+    .circle-banner h1 { margin: .55rem 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.12; }
+    .circle-banner p { line-height: 1.6; opacity: .94; }
+    .circle-banner-meta { margin-top: .9rem; font-size: .9rem; font-weight: 700; opacity: .9; }
+    .circle-join-form { flex: 0 0 auto; }
+    .circle-join-button { border: 1px solid rgba(255,255,255,.8); border-radius: 999px; padding: .78rem 1.15rem; color: #9b0000; background: #fff; font-weight: 800; cursor: pointer; }
+    .circle-join-button:hover { background: #fff2ef; }
+    .circle-leave-button { color: white; background: rgba(75,0,0,.23); }
+    .circle-leave-button:hover { background: rgba(75,0,0,.42); }
+    .circle-panel { margin-top: 1.25rem; padding: clamp(1rem, 3vw, 1.5rem); background: #fff; border: 1px solid #eee5e5; border-radius: 16px; box-shadow: 0 6px 20px rgba(33, 20, 20, .045); }
+    .circle-panel h2 { margin: 0 0 .4rem; color: #242424; font-size: 1.2rem; }
+    .circle-muted { margin: 0 0 1rem; color: #69707a; font-size: .93rem; line-height: 1.5; }
+    .circle-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
+    .circle-field { display: flex; flex-direction: column; gap: .38rem; }
+    .circle-field-full { grid-column: 1 / -1; }
+    .circle-field label { color: #393939; font-size: .88rem; font-weight: 700; }
+    .circle-field input, .circle-field textarea { width: 100%; padding: .75rem .8rem; color: #242424; background: #fff; border: 1px solid #d9d9df; border-radius: 9px; font: inherit; }
+    .circle-field input:focus, .circle-field textarea:focus, .circle-comment-form textarea:focus { outline: 3px solid rgba(212,0,0,.12); border-color: #c40000; }
+    .circle-field textarea { min-height: 110px; resize: vertical; }
+    .circle-submit { margin-top: .9rem; border: 0; border-radius: 9px; padding: .75rem 1.1rem; color: #fff; background: #c60000; font-weight: 800; cursor: pointer; }
+    .circle-submit:hover { background: #a50000; }
+    .circle-review-note { margin-top: .8rem; color: #776023; font-size: .85rem; line-height: 1.5; }
+    .circle-feed-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; margin: 1.8rem 0 .9rem; }
+    .circle-feed-heading h2 { color: #242424; font-size: 1.35rem; }
+    .circle-feed-heading span { color: #727780; font-size: .88rem; }
+    .circle-post { margin-bottom: 1rem; padding: 1.2rem; background: #fff; border: 1px solid #eee5e5; border-radius: 15px; box-shadow: 0 5px 18px rgba(33, 20, 20, .04); }
+    .circle-post-top { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+    .circle-post h3 { margin: 0 0 .35rem; color: #272727; font-size: 1.08rem; }
+    .circle-byline { color: #777c83; font-size: .85rem; }
+    .circle-status { flex: 0 0 auto; border-radius: 999px; padding: .3rem .6rem; color: #785b0b; background: #fff5d9; font-size: .74rem; font-weight: 800; }
+    .circle-status-hidden { color: #8b1d1d; background: #ffeded; }
+    .circle-post-body { margin: .9rem 0; color: #46484c; line-height: 1.65; overflow-wrap: anywhere; }
+    .circle-youtube-link { display: inline-flex; align-items: center; gap: .45rem; margin: .15rem 0 .25rem; color: #b00000; text-decoration: none; font-weight: 800; overflow-wrap: anywhere; }
+    .circle-youtube-link:hover { text-decoration: underline; }
+    .circle-comments { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid #f0eded; }
+    .circle-comments h4 { margin: 0 0 .65rem; color: #414141; font-size: .9rem; }
+    .circle-comment { margin: .55rem 0; padding: .65rem .75rem; background: #faf8f8; border-radius: 9px; color: #454545; font-size: .9rem; line-height: 1.5; }
+    .circle-comment strong { color: #292929; }
+    .circle-comment-status { margin-left: .4rem; color: #997300; font-size: .75rem; font-weight: 700; }
+    .circle-comment-form { display: flex; align-items: flex-end; gap: .6rem; margin-top: .8rem; }
+    .circle-comment-form textarea { flex: 1; min-height: 42px; max-height: 130px; padding: .65rem .75rem; border: 1px solid #d9d9df; border-radius: 9px; font: inherit; resize: vertical; }
+    .circle-comment-form button { flex: 0 0 auto; border: 0; border-radius: 9px; padding: .67rem .9rem; color: #fff; background: #c60000; font-weight: 800; cursor: pointer; }
+    .circle-empty { padding: 2rem 1rem; color: #737780; text-align: center; background: #fff; border: 1px dashed #d9d4d4; border-radius: 14px; }
+    @media (max-width: 650px) { .circle-page { padding: 1rem .85rem 2rem; } .circle-banner { align-items: flex-start; flex-direction: column; } .circle-form-grid { grid-template-columns: 1fr; } .circle-field-full { grid-column: auto; } .circle-comment-form { align-items: stretch; flex-direction: column; } .circle-comment-form button { align-self: flex-end; } }
+{% endblock %}
+
+{% block content %}
+<div class="circle-page">
+    <a class="circle-back" href="{% url 'subscribers:community_circles' %}">← All circles</a>
+    <section class="circle-banner">
+        <div class="circle-banner-copy">
+            <div class="circle-eyebrow">{{ circle.get_category_display }} circle</div>
+            <h1>{{ circle.name }}</h1>
+            <p>{{ circle.description }}</p>
+            <div class="circle-banner-meta">{{ circle.member_count }} member{{ circle.member_count|pluralize }}</div>
+        </div>
+        <form class="circle-join-form" method="post" action="{% url 'subscribers:toggle_circle_membership' circle.slug %}">
+            {% csrf_token %}
+            {% if is_member %}
+                <button class="circle-join-button circle-leave-button" type="submit">Leave circle</button>
+            {% else %}
+                <button class="circle-join-button" type="submit">Join circle</button>
+            {% endif %}
+        </form>
+    </section>
+
+    {% if is_member %}
+        <section class="circle-panel">
+            <h2>Share a channel or video</h2>
+            <p class="circle-muted">Recommend something that fits {{ circle.name }} and tell the circle why it is worth exploring.</p>
+            <form method="post" action="{% url 'subscribers:create_circle_post' circle.slug %}">
+                {% csrf_token %}
+                <div class="circle-form-grid">
+                    <div class="circle-field">
+                        <label for="circle-title">Title</label>
+                        <input id="circle-title" name="title" maxlength="160" placeholder="What are you recommending?">
+                    </div>
+                    <div class="circle-field">
+                        <label for="circle-youtube-url">YouTube channel or video link</label>
+                        <input id="circle-youtube-url" type="url" name="youtube_url" maxlength="500" placeholder="https://www.youtube.com/@channel">
+                    </div>
+                    <div class="circle-field circle-field-full">
+                        <label for="circle-body">Why would the circle enjoy it?</label>
+                        <textarea id="circle-body" name="body" maxlength="3000" placeholder="Share a short description, what you learned, or a question for the group."></textarea>
+                    </div>
+                </div>
+                <button class="circle-submit" type="submit">Send for review</button>
+                <p class="circle-review-note">New recommendations and comments are reviewed by a moderator before they appear to the whole circle.</p>
+            </form>
+        </section>
+    {% else %}
+        <section class="circle-panel">
+            <h2>Join the conversation</h2>
+            <p class="circle-muted">Join this circle to share channel and video recommendations, and comment on posts from other members.</p>
+        </section>
+    {% endif %}
+
+    <div class="circle-feed-heading">
+        <h2>Recommendations and discussion</h2>
+        <span>Latest first</span>
+    </div>
+    {% for post in posts %}
+        <article class="circle-post">
+            <div class="circle-post-top">
+                <div>
+                    <h3>{{ post.title|default:'YouTube recommendation' }}</h3>
+                    <div class="circle-byline">Shared by {{ post.author.get_short_name }} · {{ post.created_at|date:"M j, Y" }}</div>
+                </div>
+                {% if post.status != 'approved' %}<span class="circle-status {% if post.status == 'hidden' %}circle-status-hidden{% endif %}">{{ post.get_status_display }}</span>{% endif %}
+            </div>
+            {% if post.body %}<p class="circle-post-body">{{ post.body|linebreaksbr }}</p>{% endif %}
+            {% if post.youtube_url %}<a class="circle-youtube-link" href="{{ post.youtube_url }}" target="_blank" rel="noopener noreferrer">▶ Open YouTube link</a>{% endif %}
+
+            {% if post.status == 'approved' %}
+                <div class="circle-comments">
+                    <h4>Discussion</h4>
+                    {% for comment in post.comments.all %}
+                        <p class="circle-comment"><strong>{{ comment.author.get_short_name }}:</strong> {{ comment.body|linebreaksbr }}{% if comment.status != 'approved' %}<span class="circle-comment-status">{{ comment.get_status_display }}</span>{% endif %}</p>
+                    {% empty %}
+                        <p class="circle-muted">No comments yet.</p>
+                    {% endfor %}
+                    {% if is_member %}
+                        <form class="circle-comment-form" method="post" action="{% url 'subscribers:create_circle_comment' circle.slug post.id %}">
+                            {% csrf_token %}
+                            <textarea name="body" maxlength="1500" required aria-label="Write a comment" placeholder="Add a thoughtful comment…"></textarea>
+                            <button type="submit">Comment</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </article>
+    {% empty %}
+        <div class="circle-empty">No recommendations yet. Join the circle and share the first one.</div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Community Circles - Arkoboost{% endblock %}
+
+{% block extra_css %}
+    .community-wrap { max-width: 1120px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+    .community-hero { padding: clamp(1.5rem, 4vw, 3rem); border-radius: 22px; color: #fff; background: linear-gradient(130deg, #a90000, #f14343 70%, #ff806b); box-shadow: 0 18px 44px rgba(186, 0, 0, .18); }
+    .community-hero .eyebrow { font-size: .8rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; opacity: .85; }
+    .community-hero h1 { margin: .65rem 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.1; }
+    .community-hero p { max-width: 680px; line-height: 1.65; opacity: .94; }
+    .community-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin: 2rem 0 1rem; }
+    .community-section-heading h2 { font-size: 1.35rem; color: #222; }
+    .community-section-heading p { color: #6b7280; font-size: .95rem; }
+    .circle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 1rem; }
+    .circle-card { display: flex; min-height: 230px; flex-direction: column; background: #fff; border: 1px solid #eee5e5; border-radius: 17px; padding: 1.25rem; box-shadow: 0 6px 20px rgba(33, 20, 20, .045); transition: transform .18s, box-shadow .18s; }
+    .circle-card:hover { transform: translateY(-3px); box-shadow: 0 14px 26px rgba(33, 20, 20, .09); }
+    .circle-card-top { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+    .circle-icon { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 14px; background: #fff0ed; font-size: 1.55rem; }
+    .circle-count { color: #6b7280; font-size: .85rem; white-space: nowrap; }
+    .circle-card h3 { margin: 1rem 0 .4rem; color: #202124; font-size: 1.12rem; }
+    .circle-card p { color: #62666d; font-size: .93rem; line-height: 1.55; }
+    .circle-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: auto; padding-top: 1rem; }
+    .circle-topic { color: #a50000; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+    .circle-link { color: #c40000; text-decoration: none; font-weight: 700; }
+    .circle-link:hover { text-decoration: underline; }
+    .circle-joined { color: #166534; background: #e8f8ed; border-radius: 999px; padding: .35rem .65rem; font-size: .78rem; font-weight: 700; }
+    .community-note { margin-top: 1.5rem; padding: 1rem 1.1rem; color: #5c4c24; background: #fff9e9; border: 1px solid #f0e2b9; border-radius: 12px; line-height: 1.5; font-size: .9rem; }
+    @media (max-width: 600px) { .community-wrap { padding: 1rem .85rem 2rem; } .community-section-heading { align-items: flex-start; flex-direction: column; } }
+{% endblock %}
+
+{% block content %}
+<div class="community-wrap">
+    <section class="community-hero">
+        <div class="eyebrow">Find your people</div>
+        <h1>Community circles</h1>
+        <p>Explore channels and videos recommended by people who share your interests. Join a topic to share discoveries and have thoughtful conversations.</p>
+    </section>
+
+    <div class="community-section-heading">
+        <div>
+            <h2>Choose a topic</h2>
+            <p>Join any circle that sounds interesting.</p>
+        </div>
+    </div>
+
+    <section class="circle-grid" aria-label="Community topics">
+        {% for circle in circles %}
+            <article class="circle-card">
+                <div class="circle-card-top">
+                    <div class="circle-icon" aria-hidden="true">
+                        {% if circle.category == 'education' %}📚
+                        {% elif circle.category == 'science' %}🔬
+                        {% elif circle.category == 'comedy' %}😂
+                        {% elif circle.category == 'health' %}🩺
+                        {% elif circle.category == 'wildlife' %}🦋
+                        {% elif circle.category == 'technology' %}💻
+                        {% elif circle.category == 'music' %}🎵
+                        {% elif circle.category == 'gaming' %}🎮
+                        {% elif circle.category == 'sports' %}🏅
+                        {% elif circle.category == 'lifestyle' %}🌿
+                        {% elif circle.category == 'news' %}📰
+                        {% elif circle.category == 'entertainment' %}🎬
+                        {% else %}✨{% endif %}
+                    </div>
+                    <span class="circle-count">{{ circle.member_count }} member{{ circle.member_count|pluralize }}</span>
+                </div>
+                <h3>{{ circle.name }}</h3>
+                <p>{{ circle.description }}</p>
+                <div class="circle-card-bottom">
+                    <span class="circle-topic">{{ circle.get_category_display }}</span>
+                    {% if circle.id in joined_circle_ids %}<span class="circle-joined">Joined</span>{% endif %}
+                    <a class="circle-link" href="{% url 'subscribers:channel_circle' circle.slug %}">Explore →</a>
+                </div>
+            </article>
+        {% empty %}
+            <p>There are no active circles yet. Please check back soon.</p>
+        {% endfor %}
+    </section>
+
+    <p class="community-note">Share useful channels and videos, then explain what others might learn or enjoy. Circle posts are reviewed by a moderator before they appear to everyone.</p>
+</div>
+{% endblock %}

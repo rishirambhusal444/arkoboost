@@ -5,6 +5,10 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
 from .models import (
     AdminVideo,
+    ChannelCircle,
+    CircleComment,
+    CircleMembership,
+    CirclePost,
     FacebookProfile,
     FacebookTaskAssing,
     ManualFacebookFollowTaskAssign,
@@ -19,6 +23,60 @@ from .models import (
     Video,
     VideoWatchTask,
 )
+
+
+@admin.register(ChannelCircle)
+class ChannelCircleAdmin(admin.ModelAdmin):
+    list_display = ("name", "category", "is_active", "member_count")
+    list_filter = ("category", "is_active")
+    search_fields = ("name", "description", "slug")
+    prepopulated_fields = {"slug": ("name",)}
+
+    @admin.display(description="Members")
+    def member_count(self, obj):
+        return obj.memberships.count()
+
+
+@admin.register(CircleMembership)
+class CircleMembershipAdmin(admin.ModelAdmin):
+    list_display = ("user", "circle", "joined_at")
+    list_filter = ("circle", "joined_at")
+    search_fields = ("user__username", "user__handle", "circle__name")
+    readonly_fields = ("joined_at",)
+
+
+@admin.register(CirclePost)
+class CirclePostAdmin(admin.ModelAdmin):
+    list_display = ("title", "circle", "author", "status", "created_at")
+    list_filter = ("status", "circle", "created_at")
+    search_fields = ("title", "body", "youtube_url", "author__username")
+    readonly_fields = ("created_at", "updated_at")
+    actions = ("approve_posts", "hide_posts")
+
+    @admin.action(description="Approve selected posts")
+    def approve_posts(self, request, queryset):
+        queryset.update(status=CirclePost.STATUS_APPROVED)
+
+    @admin.action(description="Hide selected posts")
+    def hide_posts(self, request, queryset):
+        queryset.update(status=CirclePost.STATUS_HIDDEN)
+
+
+@admin.register(CircleComment)
+class CircleCommentAdmin(admin.ModelAdmin):
+    list_display = ("post", "author", "status", "created_at")
+    list_filter = ("status", "created_at")
+    search_fields = ("body", "author__username", "post__title")
+    readonly_fields = ("created_at",)
+    actions = ("approve_comments", "hide_comments")
+
+    @admin.action(description="Approve selected comments")
+    def approve_comments(self, request, queryset):
+        queryset.update(status=CircleComment.STATUS_APPROVED)
+
+    @admin.action(description="Hide selected comments")
+    def hide_comments(self, request, queryset):
+        queryset.update(status=CircleComment.STATUS_HIDDEN)
 
 
 @admin.register(User)

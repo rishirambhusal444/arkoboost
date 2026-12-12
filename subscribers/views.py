@@ -22,8 +22,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import IntegrityError
 from django.db import transaction
-from django.db.models import Case, F, IntegerField, Q, Sum, Value, When
-from django.http import JsonResponse
+from django.db.models import Case, Count, F, IntegerField, Prefetch, Q, Sum, Value, When
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -31,6 +31,10 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .models import (
     AdminVideo,
+    ChannelCircle,
+    CircleComment,
+    CircleMembership,
+    CirclePost,
     FacebookProfile,
     FacebookTaskAssing,
     ManualFacebookFollowTaskAssign,
@@ -3813,6 +3817,145 @@ def video_score_details(request):
     }
     
     return render(request, 'subscribers/video_score_details.html', context)
+
+
+@login_required
+@require_GET
+def community_circles(request):
+    joined_ids = set(
+        CircleMembership.objects.filter(user=request.user).values_list("circle_id", flat=True)
+    )
+    circles = ChannelCircle.objects.filter(is_active=True).annotate(
+        member_count=Count("memberships", distinct=True),
+    )
+    return render(
+        request,
+        "subscribers/community_circles.html",
+        {"circles": circles, "joined_circle_ids": joined_ids},
+    )
+
+
+@login_required
+@require_GET
+def channel_circle(request, circle_slug):
+    circle = ChannelCircle.objects.filter(slug=circle_slug, is_active=True).annotate(
+        member_count=Count("memberships", distinct=True),
+    ).first()
+    if circle is None:
+        raise Http404("Circle not found")
+
+    is_member = CircleMembership.objects.filter(circle=circle, user=request.user).exists()
+    posts = CirclePost.objects.filter(circle=circle).filter(
+        Q(status=CirclePost.STATUS_APPROVED) | Q(author=request.user)
+    ).select_related("author").prefetch_related(
+        Prefetch(
+            "comments",
+            queryset=CircleComment.objects.filter(
+                Q(status=CircleComment.STATUS_APPROVED) | Q(author=request.user)
+            ).select_related("author"),
+        )
+    )[:60]
+
+    return render(
+        request,
+        "subscribers/channel_circle.html",
+        {"circle": circle, "is_member": is_member, "posts": posts},
+    )
+
+
+@login_required
+@require_POST
+def toggle_circle_membership(request, circle_slug):
+    circle = ChannelCircle.objects.filter(slug=circle_slug, is_active=True).first()
+    if circle is None:
+        raise Http404("Circle not found")
+
+    membership = CircleMembership.objects.filter(circle=circle, user=request.user)
+    if membership.exists():
+        membership.delete()
+        messages.success(request, f"You left the {circle.name} circle.")
+    else:
+        CircleMembership.objects.get_or_create(circle=circle, user=request.user)
+        messages.success(request, f"You joined the {circle.name} circle.")
+    return redirect("subscribers:channel_circle", circle_slug=circle.slug)
+
+
+def _is_youtube_link(value):
+    if not value:
+        return True
+    try:
+        parsed = urlparse(value.strip())
+        host = (parsed.hostname or "").lower()
+    except ValueError:
+        return False
+    allowed_hosts = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be"}
+    return parsed.scheme in {"http", "https"} and host in allowed_hosts
+
+
+@login_required
+@require_POST
+def create_circle_post(request, circle_slug):
+    circle = ChannelCircle.objects.filter(slug=circle_slug, is_active=True).first()
+    if circle is None:
+        raise Http404("Circle not found")
+    if not CircleMembership.objects.filter(circle=circle, user=request.user).exists():
+        messages.error(request, "Join this circle before sharing a recommendation.")
+        return redirect("subscribers:channel_circle", circle_slug=circle.slug)
+
+    title = request.POST.get("title", "").strip()
+    body = request.POST.get("body", "").strip()
+    youtube_url = request.POST.get("youtube_url", "").strip()
+    if len(title) > 160 or len(body) > 3000 or len(youtube_url) > 500:
+        messages.error(request, "Your post is too long. Please shorten it and try again.")
+    elif not _is_youtube_link(youtube_url):
+        messages.error(request, "Please share a valid YouTube channel or video link.")
+    elif not (title or body or youtube_url):
+        messages.error(request, "Add a note, a title, or a YouTube link before posting.")
+    else:
+        CirclePost.objects.create(
+            circle=circle,
+            author=request.user,
+            title=title,
+            body=body,
+            youtube_url=youtube_url,
+            status=CirclePost.STATUS_PENDING,
+        )
+        messages.success(request, "Thanks. Your recommendation is waiting for community review.")
+    return redirect("subscribers:channel_circle", circle_slug=circle.slug)
+
+
+@login_required
+@require_POST
+def create_circle_comment(request, circle_slug, post_id):
+    circle = ChannelCircle.objects.filter(slug=circle_slug, is_active=True).first()
+    if circle is None:
+        raise Http404("Circle not found")
+    if not CircleMembership.objects.filter(circle=circle, user=request.user).exists():
+        messages.error(request, "Join this circle before joining the discussion.")
+        return redirect("subscribers:channel_circle", circle_slug=circle.slug)
+
+    post = CirclePost.objects.filter(
+        pk=post_id,
+        circle=circle,
+        status=CirclePost.STATUS_APPROVED,
+    ).first()
+    if post is None:
+        raise Http404("Post not found")
+
+    body = request.POST.get("body", "").strip()
+    if not body:
+        messages.error(request, "Write a comment before submitting.")
+    elif len(body) > 1500:
+        messages.error(request, "Comments must be 1,500 characters or fewer.")
+    else:
+        CircleComment.objects.create(
+            post=post,
+            author=request.user,
+            body=body,
+            status=CircleComment.STATUS_PENDING,
+        )
+        messages.success(request, "Your comment is waiting for community review.")
+    return redirect("subscribers:channel_circle", circle_slug=circle.slug)
 
 
 # Import video-related functions from services at module level for views

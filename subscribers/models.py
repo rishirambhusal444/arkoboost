@@ -4,6 +4,22 @@ from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.db import models
 from django.utils import timezone
 
+CHANNEL_CIRCLE_CATEGORY_CHOICES = [
+    ("education", "Education"),
+    ("science", "Science"),
+    ("comedy", "Comedy"),
+    ("health", "Health"),
+    ("wildlife", "Wildlife"),
+    ("technology", "Technology"),
+    ("music", "Music"),
+    ("gaming", "Gaming"),
+    ("sports", "Sports"),
+    ("lifestyle", "Lifestyle"),
+    ("news", "News"),
+    ("entertainment", "Entertainment"),
+    ("other", "Other"),
+]
+
 
 class User(AbstractBaseUser, PermissionsMixin):
     username_validator = UnicodeUsernameValidator()
@@ -156,6 +172,85 @@ class SubscriberProfile(models.Model):
 
     def __str__(self):
         return f'{self.handle or self.user.username} ({self.channel_title or "No channel"})'
+
+
+class ChannelCircle(models.Model):
+    category = models.CharField(max_length=32, choices=CHANNEL_CIRCLE_CATEGORY_CHOICES, unique=True)
+    name = models.CharField(max_length=80)
+    slug = models.SlugField(max_length=90, unique=True)
+    description = models.CharField(max_length=280)
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class CircleMembership(models.Model):
+    circle = models.ForeignKey(ChannelCircle, on_delete=models.CASCADE, related_name="memberships")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="circle_memberships")
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-joined_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["circle", "user"], name="unique_channel_circle_member"),
+        ]
+
+    def __str__(self):
+        return f"{self.user} in {self.circle}"
+
+
+class CirclePost(models.Model):
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_HIDDEN = "hidden"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Pending review"),
+        (STATUS_APPROVED, "Approved"),
+        (STATUS_HIDDEN, "Hidden"),
+    ]
+
+    circle = models.ForeignKey(ChannelCircle, on_delete=models.CASCADE, related_name="posts")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="circle_posts")
+    title = models.CharField(max_length=160, blank=True)
+    body = models.TextField(max_length=3000, blank=True)
+    youtube_url = models.URLField(max_length=500, blank=True)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.title or f"Post in {self.circle} by {self.author}"
+
+
+class CircleComment(models.Model):
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_HIDDEN = "hidden"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Pending review"),
+        (STATUS_APPROVED, "Approved"),
+        (STATUS_HIDDEN, "Hidden"),
+    ]
+
+    post = models.ForeignKey(CirclePost, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="circle_comments")
+    body = models.TextField(max_length=1500)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"Comment by {self.author} on {self.post}"
 
 
 class FacebookProfile(models.Model):
