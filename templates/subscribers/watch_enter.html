@@ -61,24 +61,6 @@
     .watch-link-save:hover {
         background: #0a4fb4;
     }
-    .watch-task-entry {
-        display: block;
-        width: 100%;
-        margin-top: 1rem;
-        padding: 0.8rem 1rem;
-        border: 2px solid #0d6efd;
-        border-radius: 9px;
-        color: #0d6efd;
-        background: #fff;
-        font-weight: 800;
-        text-align: center;
-        text-decoration: none;
-    }
-    .watch-task-entry:hover {
-        color: #fff;
-        background: #0a4fb4;
-        border-color: #0a4fb4;
-    }
     @media (max-width: 640px) {
         .watch-link-row,
         .watch-link-controls {
@@ -90,7 +72,7 @@
 <main class="container py-4 watch-link-page">
     <header class="watch-link-hero">
         <h1>Your YouTube Videos</h1>
-        <p>Add or edit up to three video links, save them, then choose when to open Watch Tasks.</p>
+        <p>Add or edit up to three video links. Saving opens the Watch Hour page.</p>
     </header>
 
     <section class="watch-link-card">
@@ -124,9 +106,6 @@
             <button type="submit" class="watch-link-save">Save video links</button>
         </form>
         {% endwith %}
-        {% if my_videos %}
-            <a href="{% url 'subscribers:watch_video_root' %}" class="watch-task-entry">Go to Watch Task</a>
-        {% endif %}
     </section>
 </main>
 

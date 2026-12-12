@@ -2287,7 +2287,7 @@ def save_watch_video_link(request):
                     )
 
         messages.success(request, "Your video links were saved.")
-        return redirect("subscribers:enter_watch_tasks")
+        return redirect("subscribers:watch_video_root")
     except IntegrityError:
         messages.error(request, "A video link changed while saving. Please review the links and try again.")
 
