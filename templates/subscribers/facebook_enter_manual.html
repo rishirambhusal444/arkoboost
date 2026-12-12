@@ -4,6 +4,10 @@
 
 {% block extra_css %}
     .facebook-shell {
+        --facebook-blue: #1877f2;
+        --facebook-blue-dark: #0f5fc4;
+        --facebook-pale: #f3f8ff;
+        --facebook-border: #d4e3ff;
         max-width: 860px;
         margin: 2rem auto;
         display: grid;
@@ -12,7 +16,7 @@
 
     .facebook-panel {
         background: #fff;
-        border: 1px solid #d6e4ff;
+        border: 1px solid var(--facebook-border);
         border-radius: 8px;
         padding: 1.25rem;
         box-shadow: 0 2px 8px rgba(15, 95, 196, 0.08);
@@ -20,7 +24,7 @@
 
     .facebook-panel h1 {
         margin: 0 0 0.5rem;
-        color: #0f5fc4;
+        color: var(--facebook-blue-dark);
         font-size: 1.45rem;
     }
 
@@ -34,14 +38,39 @@
         display: grid;
         gap: 0.35rem;
         font-weight: 700;
-        color: #1e4f97;
+        color: var(--facebook-blue-dark);
     }
 
     .facebook-form input {
-        border: 1px solid #cfe0ff;
+        border: 1px solid var(--facebook-border);
         border-radius: 6px;
         padding: 0.7rem 0.8rem;
         font: inherit;
+    }
+
+    .facebook-form input:focus {
+        outline: 3px solid rgba(24, 119, 242, 0.14);
+        border-color: var(--facebook-blue);
+    }
+
+    .facebook-shell .btn-primary {
+        background: var(--facebook-blue);
+        color: #fff;
+    }
+
+    .facebook-shell .btn-primary:hover {
+        background: var(--facebook-blue-dark);
+    }
+
+    .facebook-shell .btn-secondary {
+        color: var(--facebook-blue-dark);
+        background: #fff;
+        border: 2px solid var(--facebook-blue);
+    }
+
+    .facebook-shell .btn-secondary:hover {
+        color: #fff;
+        background: var(--facebook-blue);
     }
 
     .facebook-actions {

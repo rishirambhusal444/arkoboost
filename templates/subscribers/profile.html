@@ -85,7 +85,7 @@
                     <p style="margin:0;color:#475569;">Current profile guide file: {{ admin_video_settings.manual_profile_video_file.name }}</p>
                     <label><input type="checkbox" name="clear_manual_profile_video_file" value="1"> Remove current profile guide video file</label>
                 {% endif %}
-                <label>
+                <label class="facebook-video-setting">
                     Facebook Guide Video File
                     <input type="file" name="task_video_file_facebook" accept="video/*" style="width:100%;padding:0.35rem;margin-top:0.2rem;">
                 </label>
@@ -93,7 +93,7 @@
                     <p style="margin:0;color:#475569;">Current Facebook guide file: {{ admin_video_settings.task_video_file_facebook.name }}</p>
                     <label><input type="checkbox" name="clear_task_video_file_facebook" value="1"> Remove current Facebook guide video file</label>
                 {% endif %}
-                <label>
+                <label class="facebook-video-setting">
                     Facebook Verify Guide Video File
                     <input type="file" name="task_video_file_facebook_verify" accept="video/*" style="width:100%;padding:0.35rem;margin-top:0.2rem;">
                 </label>

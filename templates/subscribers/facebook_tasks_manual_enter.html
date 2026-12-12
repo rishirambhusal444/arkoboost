@@ -2,9 +2,21 @@
 
 {% block title %}Edit Facebook Link - Arkoboost{% endblock %}
 
+{% block extra_css %}
+    .facebook-edit-card { max-width: 720px; margin: 2rem auto; background: #fff; border: 1px solid #d4e3ff; box-shadow: 0 8px 24px rgba(15, 95, 196, .08); }
+    .facebook-edit-card h2 { color: #0f5fc4; }
+    .facebook-edit-card label { color: #124ba3; font-weight: 700; }
+    .facebook-edit-card input:not([type="hidden"]) { border: 1px solid #cfe0ff; border-radius: 7px; }
+    .facebook-edit-card input:focus { outline: 3px solid rgba(24, 119, 242, .14); border-color: #1877f2; }
+    .facebook-edit-card .btn-primary { background: #1877f2; color: #fff; }
+    .facebook-edit-card .btn-primary:hover { background: #0f5fc4; }
+    .facebook-edit-card .btn-secondary { color: #0f5fc4; background: #fff; border: 2px solid #1877f2; }
+    .facebook-edit-card .btn-secondary:hover { color: #fff; background: #1877f2; }
+{% endblock %}
+
 {% block content %}
 <div class="container">
-    <section class="task-panel" style="max-width:720px;margin:2rem auto;">
+    <section class="task-panel facebook-edit-card">
         <h2>Edit Facebook Link</h2>
         <form method="post" action="{% url 'subscribers:update_facebook_profile' %}">
             {% csrf_token %}

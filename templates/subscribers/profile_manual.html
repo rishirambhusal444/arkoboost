@@ -32,7 +32,7 @@
             </div>
             <div style="margin-top:0.8rem;display:flex;gap:0.6rem;flex-wrap:wrap;">
                 <a href="{% url 'subscribers:enter_youtube_tasks_manual' %}?edit=1" class="btn btn-secondary">Edit YouTube Handle</a>
-                <a href="{% url 'subscribers:facebook_tasks_manual_enter' %}" class="btn btn-secondary">Edit Facebook Link</a>
+                <a href="{% url 'subscribers:facebook_tasks_manual_enter' %}" class="btn btn-secondary facebook-link-edit">Edit Facebook Link</a>
                 <span class="profile-note" role="status">YouTube profile linking can be added later.</span>
                 {% if user.is_staff %}
                     <a href="/admin/subscribers/adminvideo/" class="btn btn-primary">Manage Task Videos (Admin)</a>
@@ -81,15 +81,15 @@
                     <h3>Total Subscribed Channel</h3>
                     <p class="metric-value">{{ profile.subscribed_channel_count|default:0 }}</p>
                 </article>
-                <article class="metric-card">
+                <article class="metric-card facebook-metric">
                     <h3>Facebook Follow Score</h3>
                     <p class="metric-value">{{ manual_facebook_profile.follow_score|default:0 }}</p>
                 </article>
-                <article class="metric-card">
+                <article class="metric-card facebook-metric">
                     <h3>Facebook Verified</h3>
                     <p class="metric-value">{{ manual_facebook_profile.total_verified|default:0 }}</p>
                 </article>
-                <article class="metric-card">
+                <article class="metric-card facebook-metric">
                     <h3>Facebook Loyal Score</h3>
                     <p class="metric-value">{{ manual_facebook_profile.loyal_score|default:0 }}</p>
                 </article>
@@ -126,7 +126,7 @@
                     <p style="margin:0;color:#475569;">Current profile guide file: {{ admin_video_settings.manual_profile_video_file.name }}</p>
                     <label><input type="checkbox" name="clear_manual_profile_video_file" value="1"> Remove current profile guide video file</label>
                 {% endif %}
-                <label>
+                <label class="facebook-video-setting">
                     Facebook Guide Video File
                     <input type="file" name="task_video_file_facebook" accept="video/*" style="width:100%;padding:0.35rem;margin-top:0.2rem;">
                 </label>
@@ -134,7 +134,7 @@
                     <p style="margin:0;color:#475569;">Current Facebook guide file: {{ admin_video_settings.task_video_file_facebook.name }}</p>
                     <label><input type="checkbox" name="clear_task_video_file_facebook" value="1"> Remove current Facebook guide video file</label>
                 {% endif %}
-                <label>
+                <label class="facebook-video-setting">
                     Facebook Verify Guide Video File
                     <input type="file" name="task_video_file_facebook_verify" accept="video/*" style="width:100%;padding:0.35rem;margin-top:0.2rem;">
                 </label>

@@ -159,6 +159,34 @@
     box-shadow: 0 8px 18px rgba(24, 119, 242, 0.28);
 }
 
+.facebook-link-edit {
+    color: #124ba3 !important;
+    background: #fff !important;
+    border: 2px solid #1877f2 !important;
+}
+
+.facebook-link-edit:hover {
+    color: #fff !important;
+    background: #1877f2 !important;
+}
+
+.facebook-metric {
+    border-color: #d4e3ff;
+    background: #f3f8ff;
+}
+
+.facebook-metric h3 {
+    color: #124ba3;
+}
+
+.facebook-video-setting {
+    color: #124ba3;
+}
+
+.facebook-video-setting input {
+    accent-color: #1877f2;
+}
+
 .insight-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
