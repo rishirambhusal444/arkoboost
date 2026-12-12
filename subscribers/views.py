@@ -2803,6 +2803,11 @@ def manual_youtube_tasks(request):
         .filter(user=request.user, subscribed_status__in=MANUAL_PENDING_STATUSES)
         .order_by("-updated_at", "-created_at")
     )
+    verified_rows = list(
+        ManualSubscribeTaskAssign.objects.select_related("target_profile__user")
+        .filter(user=request.user, subscribed_status=ManualSubscribeTaskAssign.STATUS_VERIFIED)
+        .order_by("-updated_at", "-created_at")
+    )
     manual_visible_targets = [row.target_profile for row in pending_rows]
     manual_verify_row_error = request.session.pop("manual_verify_row_error", "")  
     show_filter_guide = bool(request.session.pop("show_filter_guide", False))
@@ -2823,6 +2828,7 @@ def manual_youtube_tasks(request):
             "total_view_hours": manual_task_context["total_view_hours"],
             "video_total_count": profile.channel_video_count if profile else 0,
             "manual_visible_targets": manual_visible_targets, 
+            "manual_verified_rows": verified_rows,
             "manual_verified_target_ids": manual_task_context["manual_verified_target_ids"], 
             "manual_unverified_target_ids": manual_task_context["manual_unverified_target_ids"], 
             "manual_verify_row_error": manual_verify_row_error,  
@@ -3213,10 +3219,16 @@ def manual_subscribe_task_assign(request):
         manual_profile.save(update_fields=profile_fields_to_update)
 
     with transaction.atomic():
-        existing_task = ManualSubscribeTaskAssign.objects.filter(
+        existing_task = ManualSubscribeTaskAssign.objects.select_for_update().filter(
             user=request.user,
             target_profile=target_profile,
         ).first()
+        if existing_task and existing_task.subscribed_status == ManualSubscribeTaskAssign.STATUS_VERIFIED:
+            message = "This channel is already verified on your account and will not be assigned to you again."
+            if wants_json:
+                return JsonResponse({"ok": False, "message": message}, status=409)
+            messages.info(request, message)
+            return redirect("subscribers:youtube_tasks_manual")
 
         needs_hold = not (
             existing_task

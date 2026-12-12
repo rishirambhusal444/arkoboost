@@ -158,6 +158,37 @@
             margin-top: 1rem;
         }
 
+        .verified-channel-record {
+            margin-top: 1rem;
+            border: 1px solid #86efac;
+            border-radius: 10px;
+            background: #f0fdf4;
+            padding: 0.85rem 1rem;
+        }
+
+        .verified-channel-record summary {
+            color: #166534;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .verified-channel-list {
+            display: grid;
+            gap: 0.45rem;
+            margin: 0.75rem 0 0;
+            padding-left: 1.2rem;
+        }
+
+        .verified-channel-list li {
+            color: #334155;
+        }
+
+        .verified-channel-date {
+            margin-left: 0.4rem;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+
         .task-cell {
             border: 1px solid var(--theme-soft-border);
             border-radius: 8px;
@@ -296,6 +327,21 @@
                 {% else %}
                     <p>No manual subscribe tasks yet.</p>
                 {% endif %}
+                <details class="verified-channel-record">
+                    <summary>Verified channels ({{ manual_verified_rows|length }})</summary>
+                    {% if manual_verified_rows %}
+                        <ul class="verified-channel-list">
+                            {% for task in manual_verified_rows %}
+                                <li>
+                                    {{ task.target_profile.handle|default:task.target_profile.user.username }}
+                                    <span class="verified-channel-date">Verified {{ task.updated_at|date:"M j, Y" }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p style="margin:0.7rem 0 0;color:#475569;">Verified channels will be saved here and skipped in your future assignments.</p>
+                    {% endif %}
+                </details>
             </div>
             <div class="manual-verify-section">
                 <h2 class="manual-task-instruction">Upload screenshot, then run verify.</h2>
