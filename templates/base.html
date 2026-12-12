@@ -321,6 +321,7 @@
         <ul>
             {% if user.is_authenticated %}
                 <li><a href="{% url 'subscribers:community_circles' %}">Community Circles</a></li>
+                <li><a href="{% url 'subscribers:tiktok_discovery' %}">TikTok Creators</a></li>
                 <li class="account-item">
                     <button type="button" id="accountToggle" class="account-toggle" aria-expanded="false" aria-controls="accountMenu">
                         {% with profile=user.subscriber_profiles.first %}

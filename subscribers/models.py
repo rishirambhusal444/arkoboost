@@ -253,6 +253,55 @@ class CircleComment(models.Model):
         return f"Comment by {self.author} on {self.post}"
 
 
+class TikTokCreatorProfile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="tiktok_creator_profile",
+    )
+    display_name = models.CharField(max_length=120, blank=True)
+    profile_url = models.URLField(max_length=500, blank=True)
+    bio = models.TextField(max_length=800, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return self.display_name or self.profile_url or self.user.username
+
+
+class TikTokCreatorRecommendation(models.Model):
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_HIDDEN = "hidden"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Pending review"),
+        (STATUS_APPROVED, "Approved"),
+        (STATUS_HIDDEN, "Hidden"),
+    ]
+
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="tiktok_creator_recommendations",
+    )
+    creator_name = models.CharField(max_length=120)
+    profile_url = models.URLField(max_length=500)
+    topic = models.CharField(max_length=80, blank=True)
+    description = models.TextField(max_length=1500, blank=True)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.creator_name} recommended by {self.author}"
+
+
 class FacebookProfile(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,

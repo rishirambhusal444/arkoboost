@@ -43,6 +43,8 @@ from .models import (
     ManualSubscribeTaskAssign,
     OCRScanResult,
     SubscriberProfile,
+    TikTokCreatorProfile,
+    TikTokCreatorRecommendation,
     TopUserSubscribeTask,
     User,
     Video,
@@ -3956,6 +3958,90 @@ def create_circle_comment(request, circle_slug, post_id):
         )
         messages.success(request, "Your comment is waiting for community review.")
     return redirect("subscribers:channel_circle", circle_slug=circle.slug)
+
+
+def _is_tiktok_link(value):
+    if not value:
+        return False
+    try:
+        parsed = urlparse(value.strip())
+        host = (parsed.hostname or "").lower()
+    except ValueError:
+        return False
+    allowed_hosts = {
+        "tiktok.com",
+        "www.tiktok.com",
+        "m.tiktok.com",
+        "vm.tiktok.com",
+        "vt.tiktok.com",
+    }
+    return parsed.scheme in {"http", "https"} and host in allowed_hosts
+
+
+@login_required
+@require_GET
+def tiktok_discovery(request):
+    creator_profile = TikTokCreatorProfile.objects.filter(user=request.user).first()
+    recommendations = TikTokCreatorRecommendation.objects.filter(
+        Q(status=TikTokCreatorRecommendation.STATUS_APPROVED) | Q(author=request.user)
+    ).select_related("author")[:60]
+    return render(
+        request,
+        "subscribers/tiktok_discovery.html",
+        {"creator_profile": creator_profile, "recommendations": recommendations},
+    )
+
+
+@login_required
+@require_GET
+def tiktok_profile(request):
+    creator_profile = TikTokCreatorProfile.objects.filter(user=request.user).first()
+    return render(request, "subscribers/tiktok_profile.html", {"creator_profile": creator_profile})
+
+
+@login_required
+@require_POST
+def save_tiktok_profile(request):
+    display_name = request.POST.get("display_name", "").strip()
+    profile_url = request.POST.get("profile_url", "").strip()
+    bio = request.POST.get("bio", "").strip()
+    if len(display_name) > 120 or len(profile_url) > 500 or len(bio) > 800:
+        messages.error(request, "Please shorten the profile details and try again.")
+    elif not _is_tiktok_link(profile_url):
+        messages.error(request, "Enter a valid TikTok profile link, such as https://www.tiktok.com/@yourname.")
+    else:
+        TikTokCreatorProfile.objects.update_or_create(
+            user=request.user,
+            defaults={"display_name": display_name, "profile_url": profile_url, "bio": bio},
+        )
+        messages.success(request, "Your TikTok profile link was saved.")
+    return redirect("subscribers:tiktok_profile")
+
+
+@login_required
+@require_POST
+def recommend_tiktok_creator(request):
+    creator_name = request.POST.get("creator_name", "").strip()
+    profile_url = request.POST.get("profile_url", "").strip()
+    topic = request.POST.get("topic", "").strip()
+    description = request.POST.get("description", "").strip()
+    if len(creator_name) > 120 or len(profile_url) > 500 or len(topic) > 80 or len(description) > 1500:
+        messages.error(request, "Your recommendation is too long. Please shorten it and try again.")
+    elif not creator_name:
+        messages.error(request, "Add the creator name before submitting.")
+    elif not _is_tiktok_link(profile_url):
+        messages.error(request, "Please share a valid TikTok profile or video link.")
+    else:
+        TikTokCreatorRecommendation.objects.create(
+            author=request.user,
+            creator_name=creator_name,
+            profile_url=profile_url,
+            topic=topic,
+            description=description,
+            status=TikTokCreatorRecommendation.STATUS_PENDING,
+        )
+        messages.success(request, "Your creator recommendation is waiting for admin review.")
+    return redirect("subscribers:tiktok_discovery")
 
 
 # Import video-related functions from services at module level for views

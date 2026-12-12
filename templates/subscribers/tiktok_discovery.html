@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+
+{% block title %}TikTok Creator Discovery - Arkoboost{% endblock %}
+
+{% block extra_css %}
+    .tiktok-wrap { max-width: 1050px; margin: 0 auto; padding: 1.5rem 1.2rem 3rem; }
+    .tiktok-hero { display: flex; align-items: center; gap: 1rem; padding: clamp(1.5rem, 4vw, 2.5rem); border-radius: 20px; color: #fff; background: #080808; box-shadow: 0 16px 38px rgba(0,0,0,.16); }
+    .tiktok-mark { display: grid; flex: 0 0 56px; width: 56px; height: 56px; place-items: center; border: 2px solid #fff; border-radius: 16px; font-size: 1.8rem; font-weight: 900; }
+    .tiktok-hero-copy { flex: 1; }
+    .tiktok-eyebrow { font-size: .78rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #d1d1d1; }
+    .tiktok-hero h1 { margin: .45rem 0; font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.12; }
+    .tiktok-hero p { max-width: 650px; color: #dedede; line-height: 1.6; }
+    .tiktok-profile-button { flex: 0 0 auto; display: inline-block; padding: .75rem 1rem; color: #000; background: #fff; border: 1px solid #fff; border-radius: 999px; text-decoration: none; font-weight: 800; }
+    .tiktok-profile-button:hover { color: #fff; background: #111; }
+    .tiktok-own-card, .tiktok-panel, .tiktok-recommendation { background: #fff; border: 1px solid #dedede; border-radius: 15px; box-shadow: 0 5px 18px rgba(0,0,0,.045); }
+    .tiktok-own-card { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; padding: 1rem 1.2rem; }
+    .tiktok-own-card h2 { margin: 0 0 .3rem; color: #111; font-size: 1rem; }
+    .tiktok-own-card p { color: #666; font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
+    .tiktok-text-link { color: #111; font-weight: 800; text-decoration-thickness: 1px; text-underline-offset: 3px; white-space: nowrap; }
+    .tiktok-panel { margin-top: 1rem; padding: clamp(1rem, 3vw, 1.4rem); }
+    .tiktok-panel h2 { margin: 0 0 .35rem; color: #111; font-size: 1.2rem; }
+    .tiktok-muted { margin: 0 0 1rem; color: #666; font-size: .92rem; line-height: 1.55; }
+    .tiktok-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+    .tiktok-field { display: flex; flex-direction: column; gap: .38rem; }
+    .tiktok-field-full { grid-column: 1 / -1; }
+    .tiktok-field label { color: #222; font-size: .88rem; font-weight: 750; }
+    .tiktok-field input, .tiktok-field textarea { width: 100%; padding: .75rem .8rem; border: 1px solid #cfcfcf; border-radius: 9px; color: #111; background: #fff; font: inherit; }
+    .tiktok-field input:focus, .tiktok-field textarea:focus { outline: 3px solid rgba(0,0,0,.1); border-color: #111; }
+    .tiktok-field textarea { min-height: 95px; resize: vertical; }
+    .tiktok-submit { margin-top: .85rem; padding: .75rem 1.1rem; border: 1px solid #000; border-radius: 9px; color: #fff; background: #000; font-weight: 800; cursor: pointer; }
+    .tiktok-submit:hover { color: #000; background: #fff; }
+    .tiktok-review-note { margin-top: .7rem; color: #666; font-size: .84rem; line-height: 1.5; }
+    .tiktok-feed-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; margin: 1.7rem 0 .85rem; }
+    .tiktok-feed-heading h2 { color: #111; font-size: 1.3rem; }
+    .tiktok-feed-heading span { color: #777; font-size: .87rem; }
+    .tiktok-recommendation { margin-bottom: .9rem; padding: 1.1rem 1.2rem; }
+    .tiktok-recommendation-top { display: flex; justify-content: space-between; align-items: flex-start; gap: .8rem; }
+    .tiktok-recommendation h3 { margin: 0 0 .32rem; color: #111; font-size: 1.08rem; }
+    .tiktok-byline { color: #777; font-size: .84rem; }
+    .tiktok-tag { display: inline-block; margin-top: .6rem; padding: .28rem .6rem; color: #222; background: #f1f1f1; border: 1px solid #e4e4e4; border-radius: 999px; font-size: .76rem; font-weight: 750; }
+    .tiktok-description { margin: .75rem 0; color: #444; line-height: 1.6; overflow-wrap: anywhere; }
+    .tiktok-open-link { display: inline-block; margin-top: .35rem; padding: .55rem .85rem; border: 1px solid #111; border-radius: 8px; color: #fff; background: #111; text-decoration: none; font-size: .88rem; font-weight: 800; }
+    .tiktok-open-link:hover { color: #111; background: #fff; }
+    .tiktok-status { flex: 0 0 auto; padding: .28rem .6rem; border: 1px solid #ddd; border-radius: 999px; color: #333; background: #f4f4f4; font-size: .73rem; font-weight: 800; }
+    .tiktok-empty { padding: 1.8rem 1rem; color: #666; background: #fff; border: 1px dashed #ccc; border-radius: 14px; text-align: center; }
+    @media (max-width: 650px) { .tiktok-wrap { padding: 1rem .85rem 2rem; } .tiktok-hero { align-items: flex-start; flex-direction: column; } .tiktok-profile-button { align-self: flex-start; } .tiktok-own-card { align-items: flex-start; flex-direction: column; } .tiktok-form-grid { grid-template-columns: 1fr; } .tiktok-field-full { grid-column: auto; } .tiktok-feed-heading { align-items: flex-start; flex-direction: column; } }
+{% endblock %}
+
+{% block content %}
+<div class="tiktok-wrap">
+    <section class="tiktok-hero">
+        <div class="tiktok-mark" aria-hidden="true">♪</div>
+        <div class="tiktok-hero-copy">
+            <div class="tiktok-eyebrow">Creator discovery</div>
+            <h1>TikTok creators</h1>
+            <p>Save your profile and share creators worth discovering. Browse recommendations from the community.</p>
+        </div>
+        <a class="tiktok-profile-button" href="{% url 'subscribers:tiktok_profile' %}">{% if creator_profile %}Edit my profile{% else %}Add my profile{% endif %}</a>
+    </section>
+
+    <section class="tiktok-own-card">
+        <div>
+            <h2>Your TikTok profile</h2>
+            {% if creator_profile and creator_profile.profile_url %}
+                <p>{{ creator_profile.display_name|default:user.username }} · {{ creator_profile.profile_url }}</p>
+            {% else %}
+                <p>Add your TikTok profile link so community members can find your creator page.</p>
+            {% endif %}
+        </div>
+        {% if creator_profile and creator_profile.profile_url %}<a class="tiktok-text-link" href="{{ creator_profile.profile_url }}" target="_blank" rel="noopener noreferrer">Open profile ↗</a>{% endif %}
+    </section>
+
+    <section class="tiktok-panel">
+        <h2>Recommend a creator</h2>
+        <p class="tiktok-muted">Share a TikTok profile or video and add a topic or a note about why you recommend it.</p>
+        <form method="post" action="{% url 'subscribers:recommend_tiktok_creator' %}">
+            {% csrf_token %}
+            <div class="tiktok-form-grid">
+                <div class="tiktok-field">
+                    <label for="creator-name">Creator name</label>
+                    <input id="creator-name" name="creator_name" maxlength="120" required placeholder="Creator or channel name">
+                </div>
+                <div class="tiktok-field">
+                    <label for="creator-link">TikTok profile or video link</label>
+                    <input id="creator-link" name="profile_url" type="url" maxlength="500" required placeholder="https://www.tiktok.com/@creator">
+                </div>
+                <div class="tiktok-field tiktok-field-full">
+                    <label for="creator-topic">Topic (optional)</label>
+                    <input id="creator-topic" name="topic" maxlength="80" placeholder="Science, cooking, art…">
+                </div>
+                <div class="tiktok-field tiktok-field-full">
+                    <label for="creator-description">Why do you recommend them? (optional)</label>
+                    <textarea id="creator-description" name="description" maxlength="1500" placeholder="A short note for the community"></textarea>
+                </div>
+            </div>
+            <button class="tiktok-submit" type="submit">Submit recommendation</button>
+            <p class="tiktok-review-note">Recommendations appear to everyone after an admin approves them. This directory is for discovery and discussion.</p>
+        </form>
+    </section>
+
+    <div class="tiktok-feed-heading">
+        <h2>Community recommendations</h2>
+        <span>Latest first</span>
+    </div>
+    {% for item in recommendations %}
+        <article class="tiktok-recommendation">
+            <div class="tiktok-recommendation-top">
+                <div>
+                    <h3>{{ item.creator_name }}</h3>
+                    <p class="tiktok-byline">Recommended by {{ item.author.get_short_name }} · {{ item.created_at|date:"M j, Y" }}</p>
+                </div>
+                {% if item.status != 'approved' %}<span class="tiktok-status">{{ item.get_status_display }}</span>{% endif %}
+            </div>
+            {% if item.topic %}<span class="tiktok-tag">{{ item.topic }}</span>{% endif %}
+            {% if item.description %}<p class="tiktok-description">{{ item.description|linebreaksbr }}</p>{% endif %}
+            <a class="tiktok-open-link" href="{{ item.profile_url }}" target="_blank" rel="noopener noreferrer">Open on TikTok ↗</a>
+        </article>
+    {% empty %}
+        <div class="tiktok-empty">No approved recommendations yet. Share the first creator for the community.</div>
+    {% endfor %}
+</div>
+{% endblock %}

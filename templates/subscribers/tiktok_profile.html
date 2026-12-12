@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}My TikTok Profile - Arkoboost{% endblock %}
+
+{% block extra_css %}
+    .tiktok-profile-wrap { max-width: 780px; margin: 0 auto; padding: 1.5rem 1.2rem 3rem; }
+    .tiktok-profile-hero { padding: clamp(1.5rem, 4vw, 2.2rem); border-radius: 18px; color: #fff; background: #080808; }
+    .tiktok-profile-hero .eyebrow { color: #d2d2d2; font-size: .78rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .tiktok-profile-hero h1 { margin: .5rem 0; font-size: clamp(1.8rem, 4vw, 2.4rem); }
+    .tiktok-profile-hero p { color: #ddd; line-height: 1.55; }
+    .tiktok-back { display: inline-block; margin-bottom: 1rem; color: #111; font-weight: 800; text-decoration: none; }
+    .tiktok-back:hover { text-decoration: underline; }
+    .tiktok-profile-card { margin-top: 1rem; padding: clamp(1rem, 3vw, 1.5rem); background: #fff; border: 1px solid #ddd; border-radius: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.05); }
+    .tiktok-profile-form { display: grid; gap: 1rem; }
+    .tiktok-profile-form label { display: grid; gap: .4rem; color: #222; font-size: .9rem; font-weight: 750; }
+    .tiktok-profile-form input, .tiktok-profile-form textarea { width: 100%; padding: .78rem .85rem; border: 1px solid #cfcfcf; border-radius: 9px; color: #111; background: #fff; font: inherit; }
+    .tiktok-profile-form input:focus, .tiktok-profile-form textarea:focus { outline: 3px solid rgba(0,0,0,.1); border-color: #111; }
+    .tiktok-profile-form textarea { min-height: 115px; resize: vertical; }
+    .tiktok-profile-submit { justify-self: start; padding: .78rem 1.15rem; border: 1px solid #000; border-radius: 9px; color: #fff; background: #000; font-weight: 800; cursor: pointer; }
+    .tiktok-profile-submit:hover { color: #000; background: #fff; }
+    .tiktok-help { color: #696969; font-size: .84rem; line-height: 1.5; }
+    @media (max-width: 600px) { .tiktok-profile-wrap { padding: 1rem .85rem 2rem; } .tiktok-profile-submit { width: 100%; } }
+{% endblock %}
+
+{% block content %}
+<div class="tiktok-profile-wrap">
+    <a class="tiktok-back" href="{% url 'subscribers:tiktok_discovery' %}">← TikTok creators</a>
+    <section class="tiktok-profile-hero">
+        <div class="eyebrow">Your creator profile</div>
+        <h1>My TikTok profile</h1>
+        <p>Add a public profile link so other members can discover your creator page.</p>
+    </section>
+    <section class="tiktok-profile-card">
+        <form class="tiktok-profile-form" method="post" action="{% url 'subscribers:save_tiktok_profile' %}">
+            {% csrf_token %}
+            <label for="tiktok-display-name">Display name
+                <input id="tiktok-display-name" name="display_name" maxlength="120" value="{{ creator_profile.display_name|default:'' }}" placeholder="How you want to appear">
+            </label>
+            <label for="tiktok-profile-url">TikTok profile link
+                <input id="tiktok-profile-url" type="url" name="profile_url" maxlength="500" value="{{ creator_profile.profile_url|default:'' }}" placeholder="https://www.tiktok.com/@yourname" required>
+            </label>
+            <label for="tiktok-bio">Short introduction (optional)
+                <textarea id="tiktok-bio" name="bio" maxlength="800" placeholder="Tell people what you create">{{ creator_profile.bio|default:'' }}</textarea>
+            </label>
+            <p class="tiktok-help">Only TikTok links are accepted. You can update this link whenever you like.</p>
+            <button class="tiktok-profile-submit" type="submit">Save profile</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

@@ -159,6 +159,18 @@
     box-shadow: 0 8px 18px rgba(24, 119, 242, 0.28);
 }
 
+.task-cta-btn.tiktok {
+    color: #fff;
+    background: #080808;
+    border-color: #080808;
+}
+
+.task-cta-btn.tiktok:hover {
+    color: #080808;
+    background: #fff;
+    border-color: #080808;
+}
+
 .facebook-link-edit {
     color: #124ba3 !important;
     background: #fff !important;

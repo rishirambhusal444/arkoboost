@@ -18,6 +18,8 @@ from .models import (
     OCRScanResult,
     SubscriberProfile,
     TopUserSubscribeTask,
+    TikTokCreatorProfile,
+    TikTokCreatorRecommendation,
     User,
     VerificationImage,
     Video,
@@ -77,6 +79,30 @@ class CircleCommentAdmin(admin.ModelAdmin):
     @admin.action(description="Hide selected comments")
     def hide_comments(self, request, queryset):
         queryset.update(status=CircleComment.STATUS_HIDDEN)
+
+
+@admin.register(TikTokCreatorProfile)
+class TikTokCreatorProfileAdmin(admin.ModelAdmin):
+    list_display = ("display_name", "user", "profile_url", "updated_at")
+    search_fields = ("display_name", "user__username", "profile_url", "bio")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(TikTokCreatorRecommendation)
+class TikTokCreatorRecommendationAdmin(admin.ModelAdmin):
+    list_display = ("creator_name", "topic", "author", "status", "created_at")
+    list_filter = ("status", "topic", "created_at")
+    search_fields = ("creator_name", "profile_url", "topic", "description", "author__username")
+    readonly_fields = ("created_at", "updated_at")
+    actions = ("approve_recommendations", "hide_recommendations")
+
+    @admin.action(description="Approve selected recommendations")
+    def approve_recommendations(self, request, queryset):
+        queryset.update(status=TikTokCreatorRecommendation.STATUS_APPROVED)
+
+    @admin.action(description="Hide selected recommendations")
+    def hide_recommendations(self, request, queryset):
+        queryset.update(status=TikTokCreatorRecommendation.STATUS_HIDDEN)
 
 
 @admin.register(User)
