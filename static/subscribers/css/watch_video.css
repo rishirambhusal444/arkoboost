@@ -26,6 +26,21 @@
     cursor: pointer;
     border: 1px solid #ececec;
     border-radius: 8px;
+    text-align: left;
+}
+
+.video-card span {
+    display: block;
+    margin-top: 0.45rem;
+    font-weight: 600;
+}
+
+.watch-history-meta {
+    display: block;
+    margin-top: 0.25rem;
+    color: #667085;
+    font-size: 0.78rem;
+    font-weight: 400;
 }
 
 .video-card img {

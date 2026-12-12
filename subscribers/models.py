@@ -768,6 +768,36 @@ class Video(models.Model):
         return self.video_url
 
 
+class UserVideoWatchHistory(models.Model):
+    """Persist each user's own watch history independently of social profiles."""
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="video_watch_history",
+    )
+    youtube_video_id = models.CharField(max_length=32)
+    video_url = models.URLField(max_length=500)
+    video_title = models.CharField(max_length=255, blank=True)
+    channel_name = models.CharField(max_length=255, blank=True)
+    watched_seconds = models.PositiveIntegerField(default=0)
+    last_watched_at = models.DateTimeField(default=timezone.now, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "user_video_watch_history"
+        ordering = ["-last_watched_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "youtube_video_id"],
+                name="uniq_user_video_watch_hist",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} watched {self.youtube_video_id}"
+
+
 class VideoWatchTask(models.Model):
     """Similar to TopUserSubscribeTask but for video watching"""
     STATUS_PENDING = "pending"

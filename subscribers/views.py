@@ -47,6 +47,7 @@ from .models import (
     TikTokCreatorRecommendation,
     TopUserSubscribeTask,
     User,
+    UserVideoWatchHistory,
     Video,
     VideoProfile,
     VideoWatchTask,
@@ -2181,113 +2182,114 @@ def enter_youtube_tasks_manual(request):
 
 @login_required
 def enter_watch_tasks(request):
-    profile = SubscriberProfile.objects.filter(user=request.user).first()
-    video_profile, _ = _get_or_create_video_profile(request.user)
-    now = timezone.now()
-    video_profile.active_status_for_video = True
-    video_profile.active_status_for_youtube = False
-    video_profile.last_video_entry_at = now
-    video_profile.save(update_fields=["active_status_for_video", "active_status_for_youtube", "last_video_entry_at", "updated_at"])
-    auto_assigned_tasks = 0
-    if profile and video_profile.active_status_for_video:
-        auto_assigned_tasks = auto_assign_videos_if_needed(profile, max_tasks=3)
-    watch_videos = (
-        Video.objects.exclude(owner_user=request.user)
-        .order_by("-updated_at")[:12]
+    my_videos = list(
+        Video.objects.filter(owner_user=request.user).order_by("created_at", "id")[:3]
     )
-    my_videos = Video.objects.filter(owner_user=request.user).order_by("-updated_at")[:3]
-    total_watch_seconds = sum(int(v.watched_time_seconds or 0) for v in watch_videos)
-    total_watch_minutes = total_watch_seconds // 60
-    completed_videos = sum(1 for v in watch_videos if v.status == Video.STATUS_COMPLETE)
-    active_videos = sum(1 for v in watch_videos if v.status == Video.STATUS_PENDING)
-
-    watch_video_ids = [v.id for v in watch_videos]
-    task_status_by_video_id = {}
-    if profile:
-        task_status_by_video_id = {
-            row["video_id"]: {
-                "status": row["status"],
-                "verified": bool(row["verified_status"]),
-            }
-            for row in VideoWatchTask.objects.filter(
-                profile=profile,
-                video_id__in=watch_video_ids,
-            ).values("video_id", "status", "verified_status")
-        }
-    watch_video_cards = []
-    for v in watch_videos:
-        task_state = task_status_by_video_id.get(v.id)
-        if not task_state:
-            my_task_label = "Not Assigned"
-        elif task_state.get("verified"):
-            my_task_label = "Completed"
-        else:
-            my_task_label = f"Assigned ({task_state.get('status')})"
-        watch_video_cards.append(
-            {
-                "video": v,
-                "my_task_label": my_task_label,
-            }
-        )
-
-    context = {
-        "profile": profile,
-        "watch_videos": watch_videos,
-        "watch_video_cards": watch_video_cards,
-        "my_videos": my_videos,
-        "watch_pool_count": len(watch_videos),
-        "total_watch_minutes": total_watch_minutes,
-        "completed_videos": completed_videos,
-        "active_videos": active_videos,
-        "video_score": int(video_profile.video_score or 0),
-        "video_score_reserved": int(video_profile.video_score_reserved or 0),
-        "auto_assigned_tasks": int(auto_assigned_tasks or 0),
-    }
-    return render(request, "subscribers/watch_enter.html", context)
+    return render(request, "subscribers/watch_enter.html", {"my_videos": my_videos})
 
 
 @login_required
 @require_POST
 def save_watch_video_link(request):
-    """Create/update a user's watch video link from watch entry page."""
-    video_url = (request.POST.get("video_url") or "").strip()
-    video_pk = (request.POST.get("video_pk") or "").strip()
-    owned_qs = Video.objects.filter(owner_user=request.user).order_by("-updated_at")
-    owned_count = owned_qs.count()
+    """Save up to three owned YouTube video links from the watch entry page."""
+    submitted_urls = [
+        (request.POST.get(f"video_url_{slot}") or "").strip()
+        for slot in range(1, 4)
+    ]
 
-    if not video_url:
-        messages.error(request, "Please enter a YouTube video URL.")
+    try:
+        with transaction.atomic():
+            current_videos = list(
+                Video.objects.select_for_update()
+                .filter(owner_user=request.user)
+                .order_by("created_at", "id")
+            )
+            if len(current_videos) > 3:
+                messages.error(request, "You have more than 3 saved links. Please contact support before editing them.")
+                return redirect("subscribers:enter_watch_tasks")
+
+            final_urls = []
+            seen_video_ids = set()
+            for slot_index, submitted_url in enumerate(submitted_urls):
+                current_url = current_videos[slot_index].video_url if slot_index < len(current_videos) else ""
+                video_url = submitted_url or current_url
+                if not video_url:
+                    final_urls.append("")
+                    continue
+
+                video_id = _extract_youtube_video_id(video_url)
+                if not video_id:
+                    messages.error(
+                        request,
+                        f"Link {slot_index + 1} is not a valid YouTube watch, shorts, or embed URL.",
+                    )
+                    return redirect("subscribers:enter_watch_tasks")
+                if video_id in seen_video_ids:
+                    messages.error(request, "Each row must contain a different YouTube video.")
+                    return redirect("subscribers:enter_watch_tasks")
+                seen_video_ids.add(video_id)
+                final_urls.append(video_url)
+
+            if not any(final_urls):
+                messages.error(request, "Add at least one YouTube video link before saving.")
+                return redirect("subscribers:enter_watch_tasks")
+
+            requested_urls = {url for url in final_urls if url}
+            matching_videos = {
+                video.video_url: video
+                for video in Video.objects.select_for_update().filter(video_url__in=requested_urls)
+            }
+            for slot_index, video_url in enumerate(final_urls):
+                video = matching_videos.get(video_url)
+                if not video:
+                    continue
+                if video.owner_user_id not in (None, request.user.id):
+                    messages.error(request, "One of these video links is already registered to another user.")
+                    return redirect("subscribers:enter_watch_tasks")
+                if (
+                    slot_index < len(current_videos)
+                    and video.owner_user_id is None
+                    and video.id != current_videos[slot_index].id
+                ):
+                    messages.error(request, "One of these video links is already in the watch pool. Please choose another link.")
+                    return redirect("subscribers:enter_watch_tasks")
+
+            # Free existing URLs first so users can swap links between rows safely.
+            for slot_index, video in enumerate(current_videos):
+                target_url = final_urls[slot_index]
+                if target_url and video.video_url != target_url:
+                    video.video_url = f"https://pending.invalid/{secrets.token_hex(16)}"
+                    video.save(update_fields=["video_url", "updated_at"])
+
+            for slot_index, video_url in enumerate(final_urls):
+                if not video_url:
+                    continue
+                if slot_index < len(current_videos):
+                    video = current_videos[slot_index]
+                    if video.video_url != video_url:
+                        video.video_url = video_url
+                        video.watched_time_seconds = 0
+                        video.status = Video.STATUS_PENDING
+                        video.save(
+                            update_fields=["video_url", "watched_time_seconds", "status", "updated_at"]
+                        )
+                elif video_url in matching_videos and matching_videos[video_url].owner_user_id is None:
+                    video = matching_videos[video_url]
+                    video.owner_user = request.user
+                    video.save(update_fields=["owner_user", "updated_at"])
+                else:
+                    Video.objects.create(
+                        owner_user=request.user,
+                        video_url=video_url,
+                        duration_seconds=0,
+                        watched_time_seconds=0,
+                        status=Video.STATUS_PENDING,
+                    )
+
+        messages.success(request, "Your video links were saved.")
         return redirect("subscribers:enter_watch_tasks")
-
-    yt_id = _extract_youtube_video_id(video_url)
-    if not yt_id:
-        messages.error(request, "Invalid YouTube URL. Please paste a valid watch/shorts/embed URL.")
-        return redirect("subscribers:enter_watch_tasks")
-
-    if video_pk:
-        video = Video.objects.filter(id=video_pk, owner_user=request.user).first()
-        if not video:
-            messages.error(request, "Video not found for update.")
-            return redirect("subscribers:enter_watch_tasks")
-        video.video_url = video_url
-        video.watched_time_seconds = 0
-        video.status = Video.STATUS_PENDING
-        video.save(update_fields=["video_url", "watched_time_seconds", "status", "updated_at"])
-        messages.success(request, "Video link updated.")
-    else:
-        if owned_count >= 3:
-            messages.error(request, "Maximum 3 video links allowed. Please edit an existing link.")
-            return redirect("subscribers:enter_watch_tasks")
-        Video.objects.get_or_create(
-            owner_user=request.user,
-            video_url=video_url,
-            defaults={
-                "duration_seconds": 0,
-                "watched_time_seconds": 0,
-                "status": Video.STATUS_PENDING,
-            },
-        )
-        messages.success(request, "Video link added.")
+    except IntegrityError:
+        messages.error(request, "A video link changed while saving. Please review the links and try again.")
 
     return redirect("subscribers:enter_watch_tasks")
 
@@ -3509,8 +3511,24 @@ def sign_out(request):
 @require_GET
 def watch_video_root(request):
     """Video-table-only watch page root."""
+    if not Video.objects.filter(owner_user=request.user).exists():
+        messages.info(request, "Save at least one of your YouTube videos before entering watch tasks.")
+        return redirect("subscribers:enter_watch_tasks")
+
     profile = SubscriberProfile.objects.filter(user=request.user).first()
-    first_video = Video.objects.order_by("-updated_at").first()
+    video_profile, _ = _get_or_create_video_profile(request.user)
+    now = timezone.now()
+    video_profile.active_status_for_video = True
+    video_profile.active_status_for_youtube = False
+    video_profile.last_video_entry_at = now
+    video_profile.save(
+        update_fields=["active_status_for_video", "active_status_for_youtube", "last_video_entry_at", "updated_at"]
+    )
+    if profile:
+        auto_assign_videos_if_needed(profile, max_tasks=3)
+
+    first_video = Video.objects.exclude(owner_user=request.user).order_by("-updated_at").first()
+    recent_watch_history = UserVideoWatchHistory.objects.filter(user=request.user)[:12]
     if first_video:
         return redirect("subscribers:watch_video", task_id=first_video.id)
     featured_videos = []
@@ -3529,6 +3547,7 @@ def watch_video_root(request):
             "progress": {"watch_time_seconds": 0, "progress_percentage": 0},
             "is_completed": False,
             "featured_videos": featured_videos,
+            "recent_watch_history": recent_watch_history,
             "initial_video_id": (featured_videos[0]["video_id"] if featured_videos else "1jtVBdA7Q9A"),
             "initial_video_title": (featured_videos[0]["title"] if featured_videos else "Starting Video"),
             "initial_video_channel": (
@@ -3647,6 +3666,8 @@ def watch_video(request, task_id):
     except Exception:
         logger.exception("Failed loading featured videos for watch page")
 
+    recent_watch_history = UserVideoWatchHistory.objects.filter(user=request.user)[:12]
+
     initial_video_id = _extract_youtube_video_id(video.video_url) or "dQw4w9WgXcQ"
     initial_video_title = initial_video_id
     initial_video_channel = "YouTube Channel"
@@ -3658,6 +3679,7 @@ def watch_video(request, task_id):
         'progress': progress,
         'is_completed': video.status == Video.STATUS_COMPLETE,
         'featured_videos': featured_videos,
+        'recent_watch_history': recent_watch_history,
         'initial_video_id': initial_video_id,
         'initial_video_title': initial_video_title,
         'initial_video_channel': initial_video_channel,
@@ -3752,6 +3774,32 @@ def save_watch_time(request):
                 video.status = Video.STATUS_PENDING
             video.save(update_fields=["status", "updated_at"])
             video_status = video.status
+
+        history_video_url = (
+            video.video_url if video else f"https://www.youtube.com/watch?v={video_id}"
+        )
+        history_channel_name = (
+            video.owner_user.username
+            if video and video.owner_user_id
+            else "YouTube"
+        )
+        history, _ = UserVideoWatchHistory.objects.get_or_create(
+            user=request.user,
+            youtube_video_id=video_id,
+            defaults={
+                "video_url": history_video_url,
+                "video_title": video_id,
+                "channel_name": history_channel_name,
+            },
+        )
+        UserVideoWatchHistory.objects.filter(pk=history.pk).update(
+            video_url=history_video_url,
+            video_title=video_id,
+            channel_name=history_channel_name,
+            watched_seconds=F("watched_seconds") + watch_time,
+            last_watched_at=timezone.now(),
+            updated_at=timezone.now(),
+        )
 
         assignment_completed = False
         if video:

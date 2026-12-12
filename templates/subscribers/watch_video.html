@@ -33,7 +33,7 @@
     </div>
 
     <section class="video-grid-wrap">
-        <h4 class="mb-3">Videos</h4>
+        <h4 class="mb-3">Recommended Videos</h4>
         <div class="video-grid">
             {% for item in featured_videos %}
             <button class="video-card"
@@ -45,6 +45,30 @@
             </button>
             {% endfor %}
         </div>
+    </section>
+
+    <section class="video-grid-wrap watch-history-wrap">
+        <h4 class="mb-3">Your Watch History</h4>
+        {% if recent_watch_history %}
+        <div class="video-grid">
+            {% for item in recent_watch_history %}
+            <button class="video-card"
+                type="button"
+                data-video-id="{{ item.youtube_video_id }}"
+                data-title="{{ item.video_title|default:item.youtube_video_id }}"
+                data-channel="{{ item.channel_name|default:'YouTube' }}">
+                <img src="https://img.youtube.com/vi/{{ item.youtube_video_id }}/hqdefault.jpg" alt="Video thumbnail">
+                <span>
+                    {{ item.video_title|default:item.youtube_video_id|truncatechars:48 }}
+                    <small class="watch-history-meta">{{ item.channel_name|default:"YouTube" }} · {{ item.watched_seconds }} seconds watched</small>
+                    <small class="watch-history-meta">Last watched {{ item.last_watched_at|date:"M j, Y g:i A" }}</small>
+                </span>
+            </button>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Videos you watch here will appear in this list.</p>
+        {% endif %}
     </section>
 </div>
 

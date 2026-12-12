@@ -131,7 +131,7 @@ class UserAdmin(BaseUserAdmin):
 @admin.register(SubscriberProfile)
 class SubscriberProfileAdmin(admin.ModelAdmin):
     list_display = (
-        "user_handle",
+        "profile_username",
         "channel_title",
         "handle",
         "category",
@@ -174,9 +174,9 @@ class SubscriberProfileAdmin(admin.ModelAdmin):
     readonly_fields = ("last_scan_at", "updated_at")
     actions = ["delete_selected_users_and_profiles"]
 
-    @admin.display(description="User")
-    def user_handle(self, obj):
-        return obj.handle or obj.user.username
+    @admin.display(description="Profile")
+    def profile_username(self, obj):
+        return obj.user.username
 
     @admin.action(description="Delete selected profiles and their associated User accounts")
     def delete_selected_users_and_profiles(self, request, queryset):
@@ -323,7 +323,7 @@ class VideoWatchTaskAdmin(admin.ModelAdmin):
 @admin.register(ManualSubscribeProfile)
 class ManualSubscribeProfileAdmin(admin.ModelAdmin):
     list_display = ( 
-        "profile_handle", 
+        "profile_username",
         "handle", 
         "sub_score", 
         "total_verified",
@@ -340,8 +340,8 @@ class ManualSubscribeProfileAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at", "updated_at")
 
     @admin.display(description="Profile")
-    def profile_handle(self, obj):
-        return obj.handle or obj.user.username
+    def profile_username(self, obj):
+        return obj.user.username
 
 
 @admin.register(ManualSubscribeTaskAssign)

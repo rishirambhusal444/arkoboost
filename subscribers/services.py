@@ -628,7 +628,11 @@ def auto_assign_videos_if_needed(profile: SubscriberProfile, max_tasks: int = 3)
         .values_list('video_id', flat=True)
     )
     
-    available_videos = Video.objects.exclude(id__in=existing_video_ids).order_by('-created_at')
+    available_videos = (
+        Video.objects.exclude(id__in=existing_video_ids)
+        .exclude(owner_user=profile.user)
+        .order_by('-created_at')
+    )
     
     if not available_videos.exists():
         return 0  # No new videos available
