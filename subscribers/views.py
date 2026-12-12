@@ -2778,34 +2778,19 @@ def manual_youtube_tasks(request):
     _assign_tasks_for_manual_receiver(request.user, manual_profile)
 
     _run_throttled_rebalance(now, "manual", online_minutes=ACTIVITY_WINDOW_MINUTES)
-    manual_assign_status_by_target = {
-        row["target_profile_id"]: row["subscribed_status"]
-        for row in ManualSubscribeTaskAssign.objects.filter(user=request.user).values(
-            "target_profile_id",
-            "subscribed_status",
-        )
-    }
+    manual_unverified_target_ids = set(
+        ManualSubscribeTaskAssign.objects.filter(
+            user=request.user,
+            subscribed_status=ManualSubscribeTaskAssign.STATUS_UNVERIFIED,
+        ).values_list("target_profile_id", flat=True)
+    )
     manual_task_context = {
-        "manual_verified_target_ids": {
-            target_id
-            for target_id, status in manual_assign_status_by_target.items()
-            if status == ManualSubscribeTaskAssign.STATUS_VERIFIED
-        },
-        "manual_unverified_target_ids": {
-            target_id
-            for target_id, status in manual_assign_status_by_target.items()
-            if status == ManualSubscribeTaskAssign.STATUS_UNVERIFIED
-        },
+        "manual_unverified_target_ids": manual_unverified_target_ids,
         "total_view_hours": round((profile.channel_total_view_count or 0) / 60, 2) if profile else 0,
     }
     pending_rows = list(
         ManualSubscribeTaskAssign.objects.select_related("target_profile__user")
         .filter(user=request.user, subscribed_status__in=MANUAL_PENDING_STATUSES)
-        .order_by("-updated_at", "-created_at")
-    )
-    verified_rows = list(
-        ManualSubscribeTaskAssign.objects.select_related("target_profile__user")
-        .filter(user=request.user, subscribed_status=ManualSubscribeTaskAssign.STATUS_VERIFIED)
         .order_by("-updated_at", "-created_at")
     )
     manual_visible_targets = [row.target_profile for row in pending_rows]
@@ -2828,9 +2813,7 @@ def manual_youtube_tasks(request):
             "total_view_hours": manual_task_context["total_view_hours"],
             "video_total_count": profile.channel_video_count if profile else 0,
             "manual_visible_targets": manual_visible_targets, 
-            "manual_verified_rows": verified_rows,
             "manual_unverified_count": len(pending_rows),
-            "manual_verified_target_ids": manual_task_context["manual_verified_target_ids"], 
             "manual_unverified_target_ids": manual_task_context["manual_unverified_target_ids"], 
             "manual_verify_row_error": manual_verify_row_error,  
             "manual_total_verified": int(getattr(manual_profile, "total_verified", 0) or 0), 

@@ -195,79 +195,6 @@
             margin-top: 1rem;
         }
 
-        .verified-channel-record {
-            margin-top: 1rem;
-            border: 1px solid #86efac;
-            border-radius: 10px;
-            background: #f0fdf4;
-            padding: 0.85rem 1rem;
-        }
-
-        .verified-channel-record summary {
-            color: #166534;
-            font-weight: 800;
-            cursor: pointer;
-        }
-
-        .verified-channel-tools {
-            display: flex;
-            align-items: center;
-            gap: 0.7rem;
-            flex-wrap: wrap;
-            margin-top: 0.75rem;
-        }
-
-        .verified-channel-search {
-            flex: 1 1 240px;
-            min-width: 0;
-            padding: 0.6rem 0.7rem;
-            border: 1px solid #86efac;
-            border-radius: 8px;
-            background: #fff;
-        }
-
-        .verified-channel-results {
-            color: #166534;
-            font-size: 0.88rem;
-            font-weight: 700;
-        }
-
-        .verified-channel-list {
-            display: grid;
-            gap: 0.45rem;
-            margin: 0.75rem 0 0;
-            padding-left: 1.2rem;
-            max-height: 18rem;
-            overflow-y: auto;
-        }
-
-        .verified-channel-list li {
-            color: #334155;
-            padding: 0.4rem 0;
-        }
-
-        .verified-channel-link {
-            color: #166534;
-            font-weight: 700;
-            overflow-wrap: anywhere;
-        }
-
-        .verified-channel-copy {
-            margin-left: 0.45rem;
-            padding: 0.25rem 0.5rem;
-            border: 1px solid #86efac;
-            border-radius: 6px;
-            color: #166534;
-            background: #fff;
-            cursor: pointer;
-        }
-
-        .verified-channel-date {
-            margin-left: 0.4rem;
-            color: #64748b;
-            font-size: 0.85rem;
-        }
-
         .task-cell {
             border: 1px solid var(--theme-soft-border);
             border-radius: 8px;
@@ -367,40 +294,38 @@
                 {% if manual_visible_targets %}
                     <div class="task-matrix">
                         {% for target in manual_visible_targets %}
-                            {% if target.id not in manual_verified_target_ids %}
-                                <article class="task-cell">
-                                    <div class="task-cell-header">
-                                        <div class="task-user">
-                                            <strong>{{ target.handle|default:target.user.username }}</strong>
-                                            {% if target.handle %}
-                                                <span class="handle-note">{{ target.handle }}</span>
-                                            {% endif %}
-                                        </div>
-                                        <form
-                                            method="post"
-                                            action="{% url 'subscribers:manual_subscribe_task_assign' %}"
-                                            class="manual-subscribe-form"
-                                            {% if target.handle %}
-                                                data-web-url="https://www.youtube.com/{{ target.handle }}?sub_confirmation=1"
-                                                data-app-url="vnd.youtube://www.youtube.com/{{ target.handle }}"
-                                            {% elif target.channel_id %}
-                                                data-web-url="https://www.youtube.com/channel/{{ target.channel_id }}?sub_confirmation=1"
-                                                data-app-url="vnd.youtube://channel/{{ target.channel_id }}"
-                                            {% endif %}
-                                        >
-                                            {% csrf_token %}
-                                            <input type="hidden" name="target_profile_id" value="{{ target.id }}">
-                                            {% if target.id in manual_unverified_target_ids %}
-                                                <button type="button" class="btn-subscribe" disabled>Unverified</button>
-                                            {% elif target.subscribed_status or target.subscribe_status %}
-                                                <button type="button" class="btn-subscribe" disabled>{{ target.subscribed_status|default:target.subscribe_status|capfirst }}</button>
-                                            {% else %}
-                                                <button type="submit" class="btn-subscribe">Subscribe</button>
-                                            {% endif %}
-                                        </form>
+                            <article class="task-cell">
+                                <div class="task-cell-header">
+                                    <div class="task-user">
+                                        <strong>{{ target.handle|default:target.user.username }}</strong>
+                                        {% if target.handle %}
+                                            <span class="handle-note">{{ target.handle }}</span>
+                                        {% endif %}
                                     </div>
-                                </article>
-                            {% endif %}
+                                    <form
+                                        method="post"
+                                        action="{% url 'subscribers:manual_subscribe_task_assign' %}"
+                                        class="manual-subscribe-form"
+                                        {% if target.handle %}
+                                            data-web-url="https://www.youtube.com/{{ target.handle }}?sub_confirmation=1"
+                                            data-app-url="vnd.youtube://www.youtube.com/{{ target.handle }}"
+                                        {% elif target.channel_id %}
+                                            data-web-url="https://www.youtube.com/channel/{{ target.channel_id }}?sub_confirmation=1"
+                                            data-app-url="vnd.youtube://channel/{{ target.channel_id }}"
+                                        {% endif %}
+                                    >
+                                        {% csrf_token %}
+                                        <input type="hidden" name="target_profile_id" value="{{ target.id }}">
+                                        {% if target.id in manual_unverified_target_ids %}
+                                            <button type="button" class="btn-subscribe" disabled>Unverified</button>
+                                        {% elif target.subscribed_status or target.subscribe_status %}
+                                            <button type="button" class="btn-subscribe" disabled>{{ target.subscribed_status|default:target.subscribe_status|capfirst }}</button>
+                                        {% else %}
+                                            <button type="submit" class="btn-subscribe">Subscribe</button>
+                                        {% endif %}
+                                    </form>
+                                </div>
+                            </article>
                         {% endfor %}
                     </div>
                 {% else %}
@@ -413,32 +338,6 @@
                 {% else %}
                     <span class="unverified-verify-cta disabled" aria-disabled="true">No unverified tasks to verify</span>
                 {% endif %}
-                <details class="verified-channel-record" open>
-                    <summary>Verified channels ({{ manual_verified_rows|length }})</summary>
-                    {% if manual_verified_rows %}
-                        <div class="verified-channel-tools">
-                            <input id="verified-channel-search" class="verified-channel-search" type="search" placeholder="Search verified handles or channel names" aria-label="Search verified channels">
-                            <span id="verified-channel-results" class="verified-channel-results" aria-live="polite"></span>
-                        </div>
-                        <ul id="verified-channel-list" class="verified-channel-list">
-                            {% for task in manual_verified_rows %}
-                                <li class="verified-channel-item" data-search="{{ task.target_profile.handle }} {{ task.target_profile.channel_title }} {{ task.target_profile.user.username }}">
-                                    {% if task.target_profile.handle %}
-                                        <a class="verified-channel-link" href="https://www.youtube.com/{{ task.target_profile.handle }}" target="_blank" rel="noopener noreferrer">{{ task.target_profile.handle }}</a>
-                                        <button type="button" class="verified-channel-copy" data-copy-handle="{{ task.target_profile.handle }}">Copy</button>
-                                    {% elif task.target_profile.channel_id %}
-                                        <a class="verified-channel-link" href="https://www.youtube.com/channel/{{ task.target_profile.channel_id }}" target="_blank" rel="noopener noreferrer">{{ task.target_profile.channel_title|default:task.target_profile.user.username }}</a>
-                                    {% else %}
-                                        {{ task.target_profile.user.username }}
-                                    {% endif %}
-                                    <span class="verified-channel-date">Verified {{ task.updated_at|date:"M j, Y" }}</span>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    {% else %}
-                        <p style="margin:0.7rem 0 0;color:#475569;">Verified channels will be saved here and skipped in your future assignments.</p>
-                    {% endif %}
-                </details>
             </div>
             <div class="manual-verify-section" id="verify-screenshot">
                 <h2 class="manual-task-instruction">Upload screenshot to verify tasks.</h2>
@@ -575,56 +474,6 @@
                 });
             });
 
-            const verifiedDetails = document.querySelector(".verified-channel-record");
-            const verifiedSearch = document.getElementById("verified-channel-search");
-            const verifiedList = document.getElementById("verified-channel-list");
-            const verifiedResults = document.getElementById("verified-channel-results");
-            if (verifiedDetails) {
-                try {
-                    const savedOpenState = window.localStorage.getItem("arkoboost-verified-channels-open");
-                    if (savedOpenState === "false") verifiedDetails.open = false;
-                    verifiedDetails.addEventListener("toggle", function () {
-                        window.localStorage.setItem("arkoboost-verified-channels-open", String(verifiedDetails.open));
-                    });
-                } catch (error) {
-                    verifiedDetails.open = true;
-                }
-            }
-            if (verifiedSearch && verifiedList && verifiedResults) {
-                const verifiedItems = Array.from(verifiedList.querySelectorAll(".verified-channel-item"));
-                function filterVerifiedChannels() {
-                    const query = verifiedSearch.value.trim().toLowerCase();
-                    let visibleCount = 0;
-                    verifiedItems.forEach(function (item) {
-                        const matches = !query || (item.dataset.search || "").toLowerCase().includes(query);
-                        item.hidden = !matches;
-                        if (matches) visibleCount += 1;
-                    });
-                    verifiedResults.textContent = query
-                        ? visibleCount + " of " + verifiedItems.length + " channels"
-                        : verifiedItems.length + " saved channels";
-                }
-                verifiedSearch.addEventListener("input", filterVerifiedChannels);
-                filterVerifiedChannels();
-            }
-            document.querySelectorAll(".verified-channel-copy").forEach(function (button) {
-                button.addEventListener("click", async function () {
-                    const handle = button.dataset.copyHandle || "";
-                    const originalText = button.textContent;
-                    if (!handle || !navigator.clipboard || !navigator.clipboard.writeText) {
-                        button.textContent = "Copy unavailable";
-                        window.setTimeout(function () { button.textContent = originalText; }, 1200);
-                        return;
-                    }
-                    try {
-                        await navigator.clipboard.writeText(handle);
-                        button.textContent = "Copied";
-                        window.setTimeout(function () { button.textContent = originalText; }, 1200);
-                    } catch (error) {
-                        button.textContent = "Copy failed";
-                    }
-                });
-            });
         })();
     </script>
 {% endblock %}
