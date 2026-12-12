@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Manual YouTube Tasks - Arkoboost{% endblock %}
+{% block title %}My YouTube Tasks To Do - Arkoboost{% endblock %}
 
 {% block extra_css %}
         .tasks-shell {
@@ -96,6 +96,12 @@
             margin-bottom: 1.5rem; 
             position: relative;
         } 
+
+        .manual-verify-section {
+            margin-top: 1.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--theme-soft-border);
+        }
 
         .manual-verify-row {
             display: flex;
@@ -236,7 +242,8 @@
 {% block content %}
     <div class="container tasks-shell">
         <section class="tasks-header">
-            <h1>If you click mine, I will click yours.</h1>
+            <h1>My YouTube Tasks To Do</h1>
+            <p style="margin:0.6rem 0 0;">Subscribe to your assigned channels, then upload a screenshot to verify.</p>
         </section>
 
         <section class="task-panel"> 
@@ -245,81 +252,86 @@
                     This scan matched {{ manual_last_scan_matched }} subscription handle(s).
                 </div>
             {% endif %}
-            <h2 class="manual-task-instruction">Upload screenshot, then run verify for assigned tasks.</h2>
-            {% if manual_verify_row_error %}
-                <div style="margin-top:0.55rem;color:#a01b1b;background:#ffeaea;border:1px solid #f3c2c2;border-radius:8px;padding:0.5rem 0.65rem;">
-                    {{ manual_verify_row_error }} Reupload image after changing filter to Most relevant.
-                </div>
-            {% endif %}
-            {% if show_filter_guide %}
-                <div style="margin-top:0.6rem;display:flex;justify-content:center;">
-                    <div style="width:min(560px, 100%);height:340px;overflow-y:auto;overflow-x:hidden;border:1px solid #f0d7d7;border-radius:8px;background:#fff;">
-                        <img src="{% static 'subscribers/images/corrcet_way.jpg' %}" alt="Correct filter guide" style="display:block;width:100%;height:auto;">
-                    </div>
-                </div>
-            {% endif %}
-            <form method="post" action="{% url 'subscribers:make_verify_from_images' %}" enctype="multipart/form-data"> 
-                {% csrf_token %} 
-                <div class="manual-verify-row"> 
-                    <div class="manual-upload-box">
-                        <input type="file" id="verification_image" name="verification_image" accept="image/*" required>
-                        <label for="verification_image" class="manual-upload-trigger">
-                            <span class="manual-upload-icon">📷</span>
-                            <span>
-                                {% if manual_verify_row_error %}
-                                    Reupload subscribed screenshot
-                                {% else %}
-                                    Insert subscribed screenshot
-                                {% endif %}
-                            </span>
-                        </label>
-                        <span id="selected-file-name" class="manual-upload-name">No file selected</span>
-                    </div>
-                    <button type="submit" class="btn btn-secondary">Make Verify</button> 
-                </div> 
-            </form> 
-            {% if manual_visible_targets %} 
-                <div class="task-matrix">
-                    {% for target in manual_visible_targets %}
-                        {% if target.id not in manual_verified_target_ids %}
-                            <article class="task-cell">
-                                <div class="task-cell-header">
-                                    <div class="task-user">
-                                        <strong>{{ target.handle|default:target.user.username }}</strong>
-                                        {% if target.handle %}
-                                            <span class="handle-note">{{ target.handle }}</span>
-                                        {% endif %}
+            <div class="manual-channel-section">
+                <h2 class="manual-task-instruction">Task channels to do</h2>
+                {% if manual_visible_targets %}
+                    <div class="task-matrix">
+                        {% for target in manual_visible_targets %}
+                            {% if target.id not in manual_verified_target_ids %}
+                                <article class="task-cell">
+                                    <div class="task-cell-header">
+                                        <div class="task-user">
+                                            <strong>{{ target.handle|default:target.user.username }}</strong>
+                                            {% if target.handle %}
+                                                <span class="handle-note">{{ target.handle }}</span>
+                                            {% endif %}
+                                        </div>
+                                        <form
+                                            method="post"
+                                            action="{% url 'subscribers:manual_subscribe_task_assign' %}"
+                                            class="manual-subscribe-form"
+                                            {% if target.handle %}
+                                                data-web-url="https://www.youtube.com/{{ target.handle }}?sub_confirmation=1"
+                                                data-app-url="vnd.youtube://www.youtube.com/{{ target.handle }}"
+                                            {% elif target.channel_id %}
+                                                data-web-url="https://www.youtube.com/channel/{{ target.channel_id }}?sub_confirmation=1"
+                                                data-app-url="vnd.youtube://channel/{{ target.channel_id }}"
+                                            {% endif %}
+                                        >
+                                            {% csrf_token %}
+                                            <input type="hidden" name="target_profile_id" value="{{ target.id }}">
+                                            {% if target.id in manual_unverified_target_ids %}
+                                                <button type="button" class="btn-subscribe" disabled>Unverified</button>
+                                            {% elif target.subscribed_status or target.subscribe_status %}
+                                                <button type="button" class="btn-subscribe" disabled>{{ target.subscribed_status|default:target.subscribe_status|capfirst }}</button>
+                                            {% else %}
+                                                <button type="submit" class="btn-subscribe">Subscribe</button>
+                                            {% endif %}
+                                        </form>
                                     </div>
-                                    <form
-                                        method="post"
-                                        action="{% url 'subscribers:manual_subscribe_task_assign' %}"
-                                        class="manual-subscribe-form"
-                                        {% if target.handle %}
-                                            data-web-url="https://www.youtube.com/{{ target.handle }}?sub_confirmation=1"
-                                            data-app-url="vnd.youtube://www.youtube.com/{{ target.handle }}"
-                                        {% elif target.channel_id %}
-                                            data-web-url="https://www.youtube.com/channel/{{ target.channel_id }}?sub_confirmation=1"
-                                            data-app-url="vnd.youtube://channel/{{ target.channel_id }}"
-                                        {% endif %}
-                                    >
-                                        {% csrf_token %}
-                                        <input type="hidden" name="target_profile_id" value="{{ target.id }}">
-                                        {% if target.id in manual_unverified_target_ids %}
-                                            <button type="button" class="btn-subscribe" disabled>Unverified</button>
-                                        {% elif target.subscribed_status or target.subscribe_status %}
-                                            <button type="button" class="btn-subscribe" disabled>{{ target.subscribed_status|default:target.subscribe_status|capfirst }}</button>
-                                        {% else %}
-                                            <button type="submit" class="btn-subscribe">Subscribe</button>
-                                        {% endif %}
-                                    </form>
-                                </div>
-                            </article>
-                        {% endif %}
-                    {% endfor %}
-                </div>
-            {% else %}
-                <p>No manual subscribe tasks yet.</p>
-            {% endif %}
+                                </article>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p>No manual subscribe tasks yet.</p>
+                {% endif %}
+            </div>
+            <div class="manual-verify-section">
+                <h2 class="manual-task-instruction">Upload screenshot, then run verify.</h2>
+                {% if manual_verify_row_error %}
+                    <div style="margin-top:0.55rem;color:#a01b1b;background:#ffeaea;border:1px solid #f3c2c2;border-radius:8px;padding:0.5rem 0.65rem;">
+                        {{ manual_verify_row_error }} Reupload image after changing filter to Most relevant.
+                    </div>
+                {% endif %}
+                {% if show_filter_guide %}
+                    <div style="margin-top:0.6rem;display:flex;justify-content:center;">
+                        <div style="width:min(560px, 100%);height:340px;overflow-y:auto;overflow-x:hidden;border:1px solid #f0d7d7;border-radius:8px;background:#fff;">
+                            <img src="{% static 'subscribers/images/corrcet_way.jpg' %}" alt="Correct filter guide" style="display:block;width:100%;height:auto;">
+                        </div>
+                    </div>
+                {% endif %}
+                <form method="post" action="{% url 'subscribers:make_verify_from_images' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="manual-verify-row">
+                        <div class="manual-upload-box">
+                            <input type="file" id="verification_image" name="verification_image" accept="image/*" required>
+                            <label for="verification_image" class="manual-upload-trigger">
+                                <span class="manual-upload-icon">📷</span>
+                                <span>
+                                    {% if manual_verify_row_error %}
+                                        Reupload subscribed screenshot
+                                    {% else %}
+                                        Insert subscribed screenshot
+                                    {% endif %}
+                                </span>
+                            </label>
+                            <span id="selected-file-name" class="manual-upload-name">No file selected</span>
+                        </div>
+                        <button type="submit" class="btn btn-secondary">Make Verify</button>
+                    </div>
+                </form>
+            </div>
         </section>
         <section class="task-panel">
             <div class="manual-guide-video-wrap">
