@@ -74,6 +74,10 @@ class User(AbstractBaseUser, PermissionsMixin):
 
 class SubscriberProfile(models.Model):
     CATEGORY_EDUCATION = "education"
+    CATEGORY_SCIENCE = "science"
+    CATEGORY_COMEDY = "comedy"
+    CATEGORY_HEALTH = "health"
+    CATEGORY_WILDLIFE = "wildlife"
     CATEGORY_ENTERTAINMENT = "entertainment"
     CATEGORY_SPORTS = "sports"
     CATEGORY_TECHNOLOGY = "technology"
@@ -84,6 +88,10 @@ class SubscriberProfile(models.Model):
     CATEGORY_OTHER = "other"
     CATEGORY_CHOICES = [
         (CATEGORY_EDUCATION, "Education"),
+        (CATEGORY_SCIENCE, "Science"),
+        (CATEGORY_COMEDY, "Comedy"),
+        (CATEGORY_HEALTH, "Health"),
+        (CATEGORY_WILDLIFE, "Wildlife"),
         (CATEGORY_ENTERTAINMENT, "Entertainment"),
         (CATEGORY_SPORTS, "Sports"),
         (CATEGORY_TECHNOLOGY, "Technology"),

@@ -226,11 +226,6 @@
         <h1>Create Account</h1>
         <p>Create an account with a username and password. You can connect a YouTube profile later.</p>
 
-        {% if messages %}
-            {% for message in messages %}
-                <div class="error-message">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
         <form method="post" action="">
             {% csrf_token %}
 

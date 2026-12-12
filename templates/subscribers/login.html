@@ -269,12 +269,6 @@
         <h1>Welcome Back</h1>
         <p>Sign in with your app username and password.</p>
 
-        {% if messages %}
-            {% for message in messages %}
-                <div class="error-message">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-
         <form method="post" action="">
             {% csrf_token %}
             <div class="form-group">

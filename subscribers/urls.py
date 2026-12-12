@@ -22,6 +22,7 @@ urlpatterns = [
     path("profile/", views.profile_page, name="profile"),
     path("profile/google/", views.profile_page, {"profile_mode": "google"}, name="profile_google"),
     path("profile/manual/", views.profile_page, {"profile_mode": "manual"}, name="profile_manual"),
+    path("profile/settings/", views.update_profile_settings, name="update_profile_settings"),
     path("profile/update-youtube-handle/", views.update_youtube_handle, name="update_youtube_handle"),
     path("profile/validate-youtube-handle/", views.validate_youtube_handle, name="validate_youtube_handle"),
     path("profile", views.profile_page),

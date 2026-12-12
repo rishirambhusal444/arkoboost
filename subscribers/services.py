@@ -1,17 +1,20 @@
 import datetime as dt
 import json
 import math
+import re
 from datetime import timedelta
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
 from .models import (
+    ManualSubscribeProfile,
     SubscriberProfile,
     TopUserSubscribeTask,
     Video,
@@ -450,7 +453,18 @@ def scan_profile(profile: SubscriberProfile) -> SubscriberProfile:
         summary = fetch_authenticated_channel_summary(access_token)
         profile.channel_id = summary['channel_id']
         profile.channel_title = summary['channel_title']
-        profile.handle = summary['handle']
+        channel_handle = (summary.get('handle') or "").strip().lower()
+        if channel_handle and not channel_handle.startswith("@"):
+            channel_handle = f"@{channel_handle}"
+        if channel_handle and re.fullmatch(r"@[a-z0-9._-]{3,40}", channel_handle):
+            User = get_user_model()
+            used_by_another_account = (
+                User.objects.filter(handle__iexact=channel_handle).exclude(pk=profile.user_id).exists()
+                or SubscriberProfile.objects.filter(handle__iexact=channel_handle).exclude(user_id=profile.user_id).exists()
+                or ManualSubscribeProfile.objects.filter(handle__iexact=channel_handle).exclude(user_id=profile.user_id).exists()
+            )
+            if not used_by_another_account:
+                profile.handle = channel_handle
         profile.channel_avatar = summary['thumbnail']
         profile.channel_total_view_count = summary['view_count']
         profile.channel_video_count = summary['video_count']

@@ -270,6 +270,10 @@
                     {% csrf_token %}
                     <input type="hidden" name="next_url" value="{% url 'subscribers:youtube_tasks' %}">
                     <input name="youtube_handle" type="text" placeholder="@yourhandle or youtube.com/@yourhandle" required>
+                    <label style="display:block;margin-top:0.65rem;font-size:0.92rem;">
+                        <input type="checkbox" name="confirm_verified" value="1" required>
+                        I checked that this handle is correct on YouTube.
+                    </label>
                 </form>
             </div>
         {% endif %}

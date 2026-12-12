@@ -149,6 +149,12 @@
             border-left: 4px solid #00AA00;
         }
 
+        .message.warning {
+            background: #FFF4D6;
+            color: #6B4E00;
+            border-left: 4px solid #E0A800;
+        }
+
         @keyframes slideIn {
             from { transform: translateY(-10px); opacity: 0; }
             to { transform: translateY(0); opacity: 1; }
@@ -344,6 +350,13 @@
     </nav>
 
     <main>
+        {% if messages %}
+            <div class="messages" role="status" aria-live="polite" style="margin-top:0;">
+                {% for message in messages %}
+                    <div class="message {{ message.tags }}" role="alert">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
 

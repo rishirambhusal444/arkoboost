@@ -288,6 +288,7 @@
         const form = document.getElementById("yt-manual-handle-form");
         const validateUrl = form.dataset.validateUrl;
         let confirmedHandle = "";
+        let duplicateHandle = false;
         let timer = null;
         if (!input || !help || !checkLink || !confirmBox || !continueBtn || !form) return;
 
@@ -309,7 +310,7 @@
         function updateSubmitState() {
             const result = validateHandle(input.value || "");
             const confirmed = confirmBox.checked && confirmedHandle === result.normalized;
-            const enabled = result.ok && confirmed;
+            const enabled = result.ok && confirmed && !duplicateHandle;
             continueBtn.style.pointerEvents = enabled ? "auto" : "none";
             continueBtn.style.opacity = enabled ? "1" : "0.55";
         }
@@ -341,13 +342,22 @@
                         .then(function (resp) { return resp.json(); })
                         .then(function (data) {
                             if (input.value !== value) return;
-                            if (data && data.exists) {
+                            if (data && data.duplicate) {
+                                duplicateHandle = true;
+                                help.textContent = "That YouTube handle is already registered to another account. Choose a different handle.";
+                                help.classList.add("error");
+                                help.classList.remove("ok");
+                                checkLink.classList.add("invalid");
+                                checkLink.classList.remove("valid");
+                            } else if (data && data.exists) {
+                                duplicateHandle = false;
                                 help.textContent = "Verified on YouTube: " + data.normalized;
                                 help.classList.remove("error");
                                 help.classList.add("ok");
                                 checkLink.classList.add("valid");
                                 checkLink.classList.remove("invalid");
                             } else {
+                                duplicateHandle = false;
                                 help.textContent = "YouTube could not confirm it automatically. Open the link and check the handle yourself.";
                                 help.classList.add("error");
                                 help.classList.remove("ok");
@@ -358,6 +368,7 @@
                         })
                         .catch(function () {
                             if (input.value !== value) return;
+                            duplicateHandle = false;
                             help.textContent = "Automatic check is unavailable. Open the link and check the handle yourself.";
                             help.classList.add("error");
                             help.classList.remove("ok");
@@ -376,12 +387,14 @@
                 checkLink.classList.remove("valid");
                 confirmBox.checked = false;
                 confirmedHandle = "";
+                duplicateHandle = false;
             }
             updateSubmitState();
         }
 
         input.addEventListener("input", function () {
             const currentHandle = normalizeHandle(input.value);
+            if (currentHandle !== confirmedHandle) duplicateHandle = false;
             if (confirmBox.checked && currentHandle !== confirmedHandle) {
                 confirmBox.checked = false;
                 confirmedHandle = "";
@@ -396,6 +409,12 @@
         });
         form.addEventListener("submit", function (event) {
             const result = validateHandle(input.value || "");
+            if (duplicateHandle) {
+                event.preventDefault();
+                help.textContent = "That YouTube handle is already registered to another account. Choose a different handle.";
+                help.classList.add("error");
+                return;
+            }
             if (!(confirmBox.checked && result.ok && confirmedHandle === result.normalized)) {
                 event.preventDefault();
                 updateSubmitState();

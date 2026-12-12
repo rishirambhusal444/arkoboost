@@ -1,0 +1,30 @@
+<section class="profile-card">
+    <h2>Edit Profile</h2>
+    <p style="margin:0 0 1rem;color:#64748b;">Set your channel handle and category. Handles must be unique across accounts.</p>
+    <form method="post" action="{% url 'subscribers:update_profile_settings' %}" style="display:grid;gap:0.85rem;max-width:620px;">
+        {% csrf_token %}
+        <label style="display:grid;gap:0.35rem;font-weight:600;">
+            YouTube handle
+            <input type="text" name="youtube_handle" value="{{ profile_settings_handle }}" placeholder="@yourchannel (leave blank to keep current)" pattern="^@?[a-zA-Z0-9._-]{3,40}$" title="3-40 letters, numbers, '.', '-' or '_'." style="width:100%;padding:0.75rem;border:1px solid #cbd5e1;border-radius:8px;">
+        </label>
+        <label style="display:grid;gap:0.35rem;font-weight:600;">
+            Channel category
+            <select name="category" required style="width:100%;padding:0.75rem;border:1px solid #cbd5e1;border-radius:8px;background:white;">
+                {% for value, label in profile_category_choices %}
+                    <option value="{{ value }}" {% if profile_settings_category == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:0.5rem;font-weight:500;">
+            <input type="checkbox" name="confirm_youtube_handle" value="1">
+            I checked that any handle entered above is my YouTube channel handle.
+        </label>
+        <div>
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+        </div>
+    </form>
+    <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1rem;">
+        <a class="btn btn-secondary" href="{% url 'subscribers:facebook_tasks_manual_enter' %}">Edit Facebook Link</a>
+        <a class="btn btn-secondary" href="{% url 'subscribers:tiktok_profile' %}">Edit TikTok Profile</a>
+    </div>
+</section>

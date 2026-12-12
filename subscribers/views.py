@@ -1513,6 +1513,85 @@ def dashboard(request):
     return redirect("subscribers:home")
 
 
+def _youtube_handle_used_by_another_account(handle: str, user) -> bool:
+    normalized_handle = f"@{handle}"
+    User = get_user_model()
+    if User.objects.filter(handle__iexact=normalized_handle).exclude(pk=user.pk).exists():
+        return True
+    if SubscriberProfile.objects.filter(handle__iexact=normalized_handle).exclude(user=user).exists():
+        return True
+    return ManualSubscribeProfile.objects.filter(handle__iexact=normalized_handle).exclude(user=user).exists()
+
+
+@login_required
+@require_POST
+def update_profile_settings(request):
+    raw_handle = (request.POST.get("youtube_handle") or "").strip()
+    handle = _normalize_youtube_handle(raw_handle)
+    category = (request.POST.get("category") or "").strip().lower()
+    valid_categories = {value for value, _label in SubscriberProfile.CATEGORY_CHOICES}
+    profile = _get_google_profile(request.user)
+    manual_profile = ManualSubscribeProfile.objects.filter(user=request.user).first()
+
+    if raw_handle and not re.fullmatch(r"[a-z0-9._-]{3,40}", handle):
+        messages.error(request, "Enter a valid YouTube handle (3-40 letters, numbers, '.', '-' or '_').")
+        return redirect("subscribers:profile")
+    normalized_handle = f"@{handle}" if handle else ""
+    current_handles = {
+        (value or "").strip().lower()
+        for value in (
+            request.user.handle,
+            profile.handle if profile else "",
+            manual_profile.handle if manual_profile else "",
+        )
+    }
+    handle_changed = bool(normalized_handle and normalized_handle.lower() not in current_handles)
+    if handle_changed and request.POST.get("confirm_youtube_handle") != "1":
+        messages.error(request, "Confirm that you checked this is your YouTube handle before saving it.")
+        return redirect("subscribers:profile")
+    if category not in valid_categories:
+        messages.error(request, "Choose a valid profile category.")
+        return redirect("subscribers:profile")
+    if handle and _youtube_handle_used_by_another_account(handle, request.user):
+        messages.error(request, "That YouTube handle is already registered to another account. Choose a different handle.")
+        return redirect("subscribers:profile")
+
+    try:
+        with transaction.atomic():
+            if profile:
+                if normalized_handle:
+                    profile.handle = normalized_handle
+                profile.category = category
+                update_fields = ["category", "updated_at"]
+                if normalized_handle:
+                    update_fields.append("handle")
+                profile.save(update_fields=update_fields)
+
+            if manual_profile:
+                if normalized_handle:
+                    manual_profile.handle = normalized_handle
+                manual_profile.category = category
+                update_fields = ["category", "updated_at"]
+                if normalized_handle:
+                    update_fields.append("handle")
+                manual_profile.save(update_fields=update_fields)
+            else:
+                ManualSubscribeProfile.objects.create(
+                    user=request.user,
+                    handle=normalized_handle or request.user.handle or request.user.username,
+                    category=category,
+                )
+
+            if normalized_handle:
+                _rename_user_to_handle(request.user, normalized_handle)
+    except IntegrityError:
+        messages.error(request, "That YouTube handle is already registered to another account. Choose a different handle.")
+        return redirect("subscribers:profile")
+
+    messages.success(request, "Profile settings saved.")
+    return redirect("subscribers:profile")
+
+
 @login_required
 @require_POST
 def update_youtube_handle(request):
@@ -1539,18 +1618,22 @@ def update_youtube_handle(request):
         return redirect(next_url)
 
     normalized_handle = f"@{handle}"
-    User = get_user_model()
-    if User.objects.filter(handle__iexact=normalized_handle).exclude(pk=request.user.pk).exists():
-        messages.error(request, "This YouTube handle is already used by another account.")
+    if _youtube_handle_used_by_another_account(handle, request.user):
+        messages.error(request, "That YouTube handle is already registered to another account. Choose a different handle.")
         return redirect(next_url)
 
-    if profile:
-        profile.handle = normalized_handle
-        profile.save(update_fields=["handle", "updated_at"])
     try:
-        _rename_user_to_handle(request.user, normalized_handle)
+        with transaction.atomic():
+            if profile:
+                profile.handle = normalized_handle
+                profile.save(update_fields=["handle", "updated_at"])
+            manual_profile = ManualSubscribeProfile.objects.filter(user=request.user).first()
+            if manual_profile:
+                manual_profile.handle = normalized_handle
+                manual_profile.save(update_fields=["handle", "updated_at"])
+            _rename_user_to_handle(request.user, normalized_handle)
     except IntegrityError:
-        messages.error(request, "This YouTube handle is already used by another account.")
+        messages.error(request, "That YouTube handle is already registered to another account. Choose a different handle.")
         return redirect(next_url)
 
     messages.success(request, "YouTube handle updated successfully.")
@@ -1600,11 +1683,22 @@ def validate_youtube_handle(request):
     handle = _normalize_youtube_handle(raw_value)
     if not re.fullmatch(r"[a-z0-9._-]{3,40}", handle):
         return JsonResponse({"ok": False, "exists": False, "normalized": f"@{handle}" if handle else "", "message": "Invalid format."})
+    if _youtube_handle_used_by_another_account(handle, request.user):
+        return JsonResponse(
+            {
+                "ok": True,
+                "exists": False,
+                "duplicate": True,
+                "normalized": f"@{handle}",
+                "message": "That YouTube handle is already registered to another account.",
+            }
+        )
     exists = _youtube_handle_exists(handle)
     return JsonResponse(
         {
             "ok": True,
             "exists": exists,
+            "duplicate": False,
             "normalized": f"@{handle}",
             "message": "Handle verified." if exists else "Handle not found on YouTube.",
         }
@@ -2347,6 +2441,18 @@ def profile_page(request, profile_mode=None):
         manual_facebook_profile = ManualFacebookProfile.objects.filter(user=request.user).first()
 
     display_profile = profile or _manual_profile_defaults(request.user, manual_profile)
+    profile_settings_handle = ""
+    if profile and (profile.handle or "").strip().startswith("@"):
+        profile_settings_handle = profile.handle
+    elif (request.user.handle or "").strip().startswith("@"):
+        profile_settings_handle = request.user.handle
+    elif manual_profile and (manual_profile.handle or "").strip().startswith("@"):
+        profile_settings_handle = manual_profile.handle
+    profile_settings_category = (
+        profile.category if profile else
+        manual_profile.category if manual_profile else
+        SubscriberProfile.CATEGORY_OTHER
+    )
     if isinstance(display_profile, dict):
         display_profile["video_score"] = int(video_profile.video_score or 0)
         display_profile["video_score_reserved"] = int(video_profile.video_score_reserved or 0)
@@ -2365,6 +2471,9 @@ def profile_page(request, profile_mode=None):
         template_name,
         {
             "profile": display_profile,
+            "profile_settings_handle": profile_settings_handle,
+            "profile_settings_category": profile_settings_category,
+            "profile_category_choices": SubscriberProfile.CATEGORY_CHOICES,
             "manual_profile": manual_profile,
             "manual_facebook_profile": manual_facebook_profile,
             "profile_theme": profile_theme,
@@ -3302,14 +3411,51 @@ def google_callback(request):
         # Try to at least get the basic channel handle and title immediately
         try:
             summary = fetch_authenticated_channel_summary(access_token)
+            channel_handle = (summary.get("handle") or "").strip()
+            normalized_channel_handle = _normalize_youtube_handle(channel_handle)
+            valid_channel_handle = bool(re.fullmatch(r"[a-z0-9._-]{3,40}", normalized_channel_handle))
+            if valid_channel_handle:
+                channel_handle = f"@{normalized_channel_handle}"
             profile.channel_id = summary['channel_id']
             profile.channel_title = summary['channel_title']
-            profile.handle = summary['handle']
             profile.channel_avatar = summary['thumbnail']
             profile.channel_total_view_count = summary['view_count']
             profile.channel_video_count = summary['video_count']
-            profile.save()
-            _rename_user_to_handle(user, profile.handle)
+            duplicate_channel_handle = (
+                valid_channel_handle
+                and _youtube_handle_used_by_another_account(normalized_channel_handle, user)
+            )
+            if duplicate_channel_handle:
+                profile.save(update_fields=[
+                    "channel_id", "channel_title", "channel_avatar",
+                    "channel_total_view_count", "channel_video_count", "updated_at",
+                ])
+                messages.warning(
+                    request,
+                    "Google connected, but this YouTube handle is already registered to another account. Update your profile with a different handle.",
+                )
+            else:
+                profile.handle = channel_handle
+                try:
+                    with transaction.atomic():
+                        profile.save()
+                        if channel_handle:
+                            _rename_user_to_handle(user, channel_handle)
+                except IntegrityError:
+                    profile.refresh_from_db()
+                    profile.channel_id = summary['channel_id']
+                    profile.channel_title = summary['channel_title']
+                    profile.channel_avatar = summary['thumbnail']
+                    profile.channel_total_view_count = summary['view_count']
+                    profile.channel_video_count = summary['video_count']
+                    profile.save(update_fields=[
+                        "channel_id", "channel_title", "channel_avatar",
+                        "channel_total_view_count", "channel_video_count", "updated_at",
+                    ])
+                    messages.warning(
+                        request,
+                        "Google connected, but this YouTube handle is already registered to another account. Update your profile with a different handle.",
+                    )
         except Exception as exc:
             messages.warning(request, f"Connected to Google, but channel summary fetch failed: {exc}")
 
