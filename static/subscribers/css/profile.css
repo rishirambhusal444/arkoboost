@@ -18,6 +18,56 @@
     --theme-label: #1e4f97;
 }
 
+.profile-settings-youtube {
+    border-top: 4px solid #ff0000;
+}
+
+.profile-settings-youtube h2 {
+    color: #b00000;
+}
+
+.profile-settings-youtube input:focus,
+.profile-settings-youtube select:focus {
+    outline: 3px solid rgba(255, 0, 0, 0.12);
+    border-color: #ff0000 !important;
+}
+
+.profile-settings-youtube input[type="checkbox"] {
+    accent-color: #ff0000;
+}
+
+.profile-settings-youtube .profile-save-youtube {
+    color: #fff;
+    background: #ff0000;
+}
+
+.profile-settings-youtube .profile-save-youtube:hover {
+    background: #b00000;
+}
+
+.profile-social-edit.facebook {
+    color: #fff;
+    background: #1877f2;
+    border: 1px solid #1877f2;
+}
+
+.profile-social-edit.facebook:hover {
+    background: #0f5fc4;
+    border-color: #0f5fc4;
+}
+
+.profile-social-edit.tiktok {
+    color: #fff;
+    background: #080808;
+    border: 1px solid #080808;
+}
+
+.profile-social-edit.tiktok:hover {
+    color: #080808;
+    background: #fff;
+    border-color: #080808;
+}
+
 .profile-header {
     background: linear-gradient(135deg, var(--theme-header-a) 0%, var(--theme-header-b) 100%);
     color: white;
@@ -139,8 +189,9 @@
 }
 
 .task-cta-btn.tasks {
-    background: var(--theme-primary);
+    background: #ff0000;
     color: #fff;
+    border-color: #ff0000;
 }
 
 .task-cta-btn.watch {

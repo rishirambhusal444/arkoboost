@@ -1,4 +1,4 @@
-<section class="profile-card">
+<section class="profile-card profile-settings-youtube">
     <h2>Edit Profile</h2>
     <p style="margin:0 0 1rem;color:#64748b;">Set your channel handle and category. Handles must be unique across accounts.</p>
     <form method="post" action="{% url 'subscribers:update_profile_settings' %}" style="display:grid;gap:0.85rem;max-width:620px;">
@@ -20,11 +20,11 @@
             I checked that any handle entered above is my YouTube channel handle.
         </label>
         <div>
-            <button type="submit" class="btn btn-primary">Save Profile</button>
+            <button type="submit" class="btn btn-primary profile-save-youtube">Save Profile</button>
         </div>
     </form>
     <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1rem;">
-        <a class="btn btn-secondary" href="{% url 'subscribers:facebook_tasks_manual_enter' %}">Edit Facebook Link</a>
-        <a class="btn btn-secondary" href="{% url 'subscribers:tiktok_profile' %}">Edit TikTok Profile</a>
+        <a class="btn profile-social-edit facebook" href="{% url 'subscribers:facebook_tasks_manual_enter' %}">Edit Facebook Link</a>
+        <a class="btn profile-social-edit tiktok" href="{% url 'subscribers:tiktok_profile' %}">Edit TikTok Profile</a>
     </div>
 </section>
