@@ -4,6 +4,11 @@
     <form method="post" action="{% url 'subscribers:update_profile_settings' %}" style="display:grid;gap:0.85rem;max-width:620px;">
         {% csrf_token %}
         <label style="display:grid;gap:0.35rem;font-weight:600;">
+            Username
+            <input type="text" value="{{ user.username }}" readonly aria-describedby="profile-username-help" style="width:100%;padding:0.75rem;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#475569;">
+            <span id="profile-username-help" style="font-size:0.85rem;font-weight:400;color:#64748b;">Use this username to sign in.</span>
+        </label>
+        <label style="display:grid;gap:0.35rem;font-weight:600;">
             YouTube handle
             <input type="text" name="youtube_handle" value="{{ profile_settings_handle }}" placeholder="@yourchannel (leave blank to keep current)" pattern="^@?[a-zA-Z0-9._-]{3,40}$" title="3-40 letters, numbers, '.', '-' or '_'." style="width:100%;padding:0.75rem;border:1px solid #cbd5e1;border-radius:8px;">
         </label>
