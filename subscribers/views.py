@@ -1534,8 +1534,8 @@ def update_youtube_handle(request):
         )
         return redirect(next_url)
 
-    if not _youtube_handle_exists(handle):
-        messages.error(request, "This YouTube handle could not be verified. Check and try again.")
+    if request.POST.get("confirm_verified") != "1":
+        messages.error(request, "Open the handle on YouTube, confirm it is correct, then try again.")
         return redirect(next_url)
 
     normalized_handle = f"@{handle}"

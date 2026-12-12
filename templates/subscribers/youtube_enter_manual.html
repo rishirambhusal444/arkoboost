@@ -237,7 +237,7 @@
             </div>
             <div class="action-row">
                 <label class="verify-row" style="margin-top:0;">
-                    <input id="confirm-verified" type="checkbox">
+                    <input id="confirm-verified" name="confirm_verified" type="checkbox" value="1">
                     I checked and this handle is correct.
                 </label>
             </div>
@@ -287,7 +287,7 @@
         const continueBtn = document.getElementById("continue-manual-btn");
         const form = document.getElementById("yt-manual-handle-form");
         const validateUrl = form.dataset.validateUrl;
-        let isVerifiedOnYouTube = false;
+        let confirmedHandle = "";
         let timer = null;
         if (!input || !help || !checkLink || !confirmBox || !continueBtn || !form) return;
 
@@ -306,6 +306,14 @@
             return { ok, normalized };
         }
 
+        function updateSubmitState() {
+            const result = validateHandle(input.value || "");
+            const confirmed = confirmBox.checked && confirmedHandle === result.normalized;
+            const enabled = result.ok && confirmed;
+            continueBtn.style.pointerEvents = enabled ? "auto" : "none";
+            continueBtn.style.opacity = enabled ? "1" : "0.55";
+        }
+
         function updateState() {
             const value = input.value;
             if (!value.trim()) {
@@ -313,22 +321,20 @@
                 help.textContent = "Allowed: 3-40 characters (letters, numbers, '.', '-' and '_').";
                 help.classList.remove("error");
                 help.classList.remove("ok");
-                isVerifiedOnYouTube = false;
                 checkLink.href = "https://www.youtube.com/";
                 checkLink.classList.remove("valid", "invalid");
                 confirmBox.checked = false;
-                continueBtn.style.pointerEvents = "none";
-                continueBtn.style.opacity = "0.55";
+                confirmedHandle = "";
+                updateSubmitState();
                 return;
             }
             const result = validateHandle(value);
             if (result.ok) {
                 input.setCustomValidity("");
-                help.textContent = "Checking handle on YouTube...";
+                help.textContent = "Checking YouTube automatically; you can still confirm it yourself.";
                 help.classList.remove("error");
                 checkLink.href = "https://www.youtube.com/@" + result.normalized;
                 checkLink.classList.remove("valid", "invalid");
-                isVerifiedOnYouTube = false;
                 if (timer) window.clearTimeout(timer);
                 timer = window.setTimeout(function () {
                     fetch(validateUrl + "?youtube_handle=" + encodeURIComponent(value), { credentials: "same-origin" })
@@ -336,45 +342,28 @@
                         .then(function (data) {
                             if (input.value !== value) return;
                             if (data && data.exists) {
-                                isVerifiedOnYouTube = true;
                                 help.textContent = "Verified on YouTube: " + data.normalized;
                                 help.classList.remove("error");
                                 help.classList.add("ok");
                                 checkLink.classList.add("valid");
                                 checkLink.classList.remove("invalid");
-                            } else if (data && data.ok) {
-                                isVerifiedOnYouTube = false;
-                                help.textContent = "Handle not found on YouTube.";
-                                help.classList.add("error");
-                                help.classList.remove("ok");
-                                checkLink.classList.add("invalid");
-                                checkLink.classList.remove("valid");
                             } else {
-                                isVerifiedOnYouTube = false;
-                                help.textContent = "Invalid handle format.";
+                                help.textContent = "YouTube could not confirm it automatically. Open the link and check the handle yourself.";
                                 help.classList.add("error");
                                 help.classList.remove("ok");
                                 checkLink.classList.add("invalid");
                                 checkLink.classList.remove("valid");
                             }
-                            if (confirmBox.checked && result.ok && isVerifiedOnYouTube) {
-                                continueBtn.style.pointerEvents = "auto";
-                                continueBtn.style.opacity = "1";
-                            } else {
-                                continueBtn.style.pointerEvents = "none";
-                                continueBtn.style.opacity = "0.55";
-                            }
+                            updateSubmitState();
                         })
                         .catch(function () {
                             if (input.value !== value) return;
-                            isVerifiedOnYouTube = false;
-                            help.textContent = "Could not verify right now. Try again.";
+                            help.textContent = "Automatic check is unavailable. Open the link and check the handle yourself.";
                             help.classList.add("error");
                             help.classList.remove("ok");
                             checkLink.classList.add("invalid");
                             checkLink.classList.remove("valid");
-                            continueBtn.style.pointerEvents = "none";
-                            continueBtn.style.opacity = "0.55";
+                            updateSubmitState();
                         });
                 }, 450);
             } else {
@@ -382,31 +371,34 @@
                 help.textContent = "Invalid handle. Use 3-40 letters/numbers with '.', '-' or '_' only.";
                 help.classList.add("error");
                 help.classList.remove("ok");
-                isVerifiedOnYouTube = false;
                 checkLink.href = "https://www.youtube.com/";
                 checkLink.classList.add("invalid");
                 checkLink.classList.remove("valid");
                 confirmBox.checked = false;
-                continueBtn.style.pointerEvents = "none";
-                continueBtn.style.opacity = "0.55";
+                confirmedHandle = "";
             }
-            if (confirmBox.checked && result.ok && isVerifiedOnYouTube) {
-                continueBtn.style.pointerEvents = "auto";
-                continueBtn.style.opacity = "1";
-            } else {
-                continueBtn.style.pointerEvents = "none";
-                continueBtn.style.opacity = "0.55";
-            }
+            updateSubmitState();
         }
 
-        input.addEventListener("input", updateState);
+        input.addEventListener("input", function () {
+            const currentHandle = normalizeHandle(input.value);
+            if (confirmBox.checked && currentHandle !== confirmedHandle) {
+                confirmBox.checked = false;
+                confirmedHandle = "";
+            }
+            updateState();
+        });
         input.addEventListener("blur", updateState);
-        confirmBox.addEventListener("change", updateState);
+        confirmBox.addEventListener("change", function () {
+            const result = validateHandle(input.value || "");
+            confirmedHandle = confirmBox.checked && result.ok ? result.normalized : "";
+            updateSubmitState();
+        });
         form.addEventListener("submit", function (event) {
             const result = validateHandle(input.value || "");
-            if (!(confirmBox.checked && result.ok && isVerifiedOnYouTube)) {
+            if (!(confirmBox.checked && result.ok && confirmedHandle === result.normalized)) {
                 event.preventDefault();
-                updateState();
+                updateSubmitState();
                 input.reportValidity();
             }
         });
