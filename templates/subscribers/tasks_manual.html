@@ -151,6 +151,43 @@
             overflow-wrap: anywhere;
         }
 
+        .manual-upload-status {
+            margin-top: 0.55rem;
+            color: #7f1d1d;
+            font-weight: 700;
+        }
+
+        .unverified-verify-cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 1rem;
+            padding: 0.75rem 1rem;
+            border: 1px solid #b91c1c;
+            border-radius: 9px;
+            color: #fff;
+            background: #dc2626;
+            font-weight: 800;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .unverified-verify-cta:hover {
+            color: #fff;
+            background: #b91c1c;
+        }
+
+        .unverified-verify-cta.disabled {
+            border-color: #94a3b8;
+            color: #475569;
+            background: #e2e8f0;
+            cursor: not-allowed;
+        }
+
+        #verify-screenshot {
+            scroll-margin-top: 110px;
+        }
+
         .task-matrix {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
@@ -369,6 +406,13 @@
                 {% else %}
                     <p>No manual subscribe tasks yet.</p>
                 {% endif %}
+                {% if manual_unverified_count %}
+                    <a class="unverified-verify-cta" href="#verify-screenshot">
+                        You have {{ manual_unverified_count }} unverified task{{ manual_unverified_count|pluralize }}. Verify by screenshot.
+                    </a>
+                {% else %}
+                    <span class="unverified-verify-cta disabled" aria-disabled="true">No unverified tasks to verify</span>
+                {% endif %}
                 <details class="verified-channel-record" open>
                     <summary>Verified channels ({{ manual_verified_rows|length }})</summary>
                     {% if manual_verified_rows %}
@@ -396,8 +440,9 @@
                     {% endif %}
                 </details>
             </div>
-            <div class="manual-verify-section">
-                <h2 class="manual-task-instruction">Upload screenshot, then run verify.</h2>
+            <div class="manual-verify-section" id="verify-screenshot">
+                <h2 class="manual-task-instruction">Upload screenshot to verify tasks.</h2>
+                <p style="margin:0 0 0.7rem;color:#64748b;">Select an image to upload it and start verification automatically.</p>
                 {% if manual_verify_row_error %}
                     <div style="margin-top:0.55rem;color:#a01b1b;background:#ffeaea;border:1px solid #f3c2c2;border-radius:8px;padding:0.5rem 0.65rem;">
                         {{ manual_verify_row_error }} Reupload image after changing filter to Most relevant.
@@ -410,11 +455,11 @@
                         </div>
                     </div>
                 {% endif %}
-                <form method="post" action="{% url 'subscribers:make_verify_from_images' %}" enctype="multipart/form-data">
+                <form id="manual-verify-form" method="post" action="{% url 'subscribers:make_verify_from_images' %}" enctype="multipart/form-data">
                     {% csrf_token %}
                     <div class="manual-verify-row">
                         <div class="manual-upload-box">
-                            <input type="file" id="verification_image" name="verification_image" accept="image/*" required>
+                            <input type="file" id="verification_image" name="verification_image" accept="image/*" required {% if not manual_unverified_count %}disabled{% endif %}>
                             <label for="verification_image" class="manual-upload-trigger">
                                 <span class="manual-upload-icon">📷</span>
                                 <span>
@@ -427,8 +472,8 @@
                             </label>
                             <span id="selected-file-name" class="manual-upload-name">No file selected</span>
                         </div>
-                        <button type="submit" class="btn btn-secondary">Make Verify</button>
                     </div>
+                    <p id="manual-verify-status" class="manual-upload-status" role="status" aria-live="polite"></p>
                 </form>
             </div>
         </section>
@@ -455,10 +500,22 @@
         (function () {
             const fileInput = document.getElementById("verification_image");
             const fileName = document.getElementById("selected-file-name");
+            const uploadForm = document.getElementById("manual-verify-form");
+            const uploadStatus = document.getElementById("manual-verify-status");
             if (!fileInput || !fileName) return;
+            let uploadStarted = false;
             fileInput.addEventListener("change", function () {
-                const picked = fileInput.files && fileInput.files[0] ? fileInput.files[0].name : "No file selected";
-                fileName.textContent = picked;
+                const selectedFile = fileInput.files && fileInput.files[0];
+                if (!selectedFile || uploadStarted || !uploadForm) return;
+                uploadStarted = true;
+                fileName.textContent = selectedFile.name;
+                uploadStatus.textContent = "Uploading screenshot and checking your tasks…";
+                uploadForm.setAttribute("aria-busy", "true");
+                if (typeof uploadForm.requestSubmit === "function") {
+                    uploadForm.requestSubmit();
+                } else {
+                    uploadForm.submit();
+                }
             });
 
             function openYouTube(appUrl, webUrl) {

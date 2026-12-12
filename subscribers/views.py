@@ -2829,6 +2829,7 @@ def manual_youtube_tasks(request):
             "video_total_count": profile.channel_video_count if profile else 0,
             "manual_visible_targets": manual_visible_targets, 
             "manual_verified_rows": verified_rows,
+            "manual_unverified_count": len(pending_rows),
             "manual_verified_target_ids": manual_task_context["manual_verified_target_ids"], 
             "manual_unverified_target_ids": manual_task_context["manual_unverified_target_ids"], 
             "manual_verify_row_error": manual_verify_row_error,  
@@ -2850,7 +2851,7 @@ def make_verify_from_images(request):
 
     uploaded_file = request.FILES.get("verification_image")
     if not uploaded_file:
-        request.session["manual_verify_row_error"] = "Please choose an image and then click Make Verify."
+        request.session["manual_verify_row_error"] = "Choose a screenshot to start verification."
         return redirect("subscribers:youtube_tasks_manual")
 
     pending_assignments = list( 
