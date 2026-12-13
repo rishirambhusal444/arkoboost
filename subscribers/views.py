@@ -2199,17 +2199,11 @@ def enter_watch_tasks(request):
                 "thumbnail_url": f"https://img.youtube.com/vi/{video_id}/mqdefault.jpg" if video_id else "",
             }
         )
-    preview_video_id = next(
-        (card["video_id"] for card in my_video_cards if card["video_id"]),
-        "",
-    )
     return render(
         request,
         "subscribers/watch_enter.html",
         {
-            "my_videos": my_videos,
             "my_video_cards": my_video_cards,
-            "preview_video_id": preview_video_id,
         },
     )
 
