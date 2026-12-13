@@ -12,6 +12,7 @@
 <div class="video-task-page">
     <div class="video-task-container">
         <section class="main-player-panel">
+            <div class="player-eyebrow"><span class="player-live-dot"></span> NOW PLAYING</div>
             <div class="player-frame-wrap">
                 <div id="player"></div>
             </div>
@@ -22,33 +23,61 @@
         </section>
 
         <aside class="track-panel">
-            <h4>Tracking</h4>
-            <p>Status: <span id="status">Idle</span></p>
-            <p>Watch Time: <span id="time">0</span> sec</p>
-            <p>Tab Active: <span id="tab">Yes</span></p>
-            <p style="font-size:0.85rem; color:#667085; margin-top:0.5rem;">
+            <div class="track-panel-heading">
+                <div>
+                    <span class="track-kicker">YOUR SESSION</span>
+                    <h4>Watch tracking</h4>
+                </div>
+                <span class="track-live-badge"><span></span> LIVE</span>
+            </div>
+            <div class="tracking-stat">
+                <span>Playback status</span>
+                <strong id="status">Idle</strong>
+            </div>
+            <div class="tracking-stat">
+                <span>Watch time</span>
+                <strong><span id="time">0</span> sec</strong>
+            </div>
+            <div class="tracking-stat">
+                <span>This tab</span>
+                <strong id="tab">Yes</strong>
+            </div>
+            <p class="tracking-note">
                 Save mode: watch time is stored on video switch, tab hide, or page exit.
             </p>
         </aside>
     </div>
 
     <section class="video-grid-wrap">
-        <h4 class="mb-3">Recommended Videos</h4>
+        <div class="video-section-heading">
+            <div>
+                <span class="video-section-kicker">PICK YOUR NEXT VIDEO</span>
+                <h4>Recommended videos</h4>
+            </div>
+            <span class="video-section-count">{{ featured_videos|length }} videos</span>
+        </div>
         <div class="video-grid">
             {% for item in featured_videos %}
-            <button class="video-card"
+            <button type="button" class="video-card"
                 data-video-id="{{ item.video_id }}"
                 data-title="{{ item.title }}"
                 data-channel="{{ item.channel_title }}">
-                <img src="{{ item.thumbnail }}">
-                <span>{{ item.title|truncatechars:48 }}</span>
+                <img src="{{ item.thumbnail }}" alt="Thumbnail for {{ item.title }}" loading="lazy">
+                <span class="video-card-title">{{ item.title|truncatechars:48 }}</span>
+                <small class="video-card-channel">{{ item.channel_title }}</small>
             </button>
             {% endfor %}
         </div>
     </section>
 
     <section class="video-grid-wrap watch-history-wrap">
-        <h4 class="mb-3">Your Watch History</h4>
+        <div class="video-section-heading">
+            <div>
+                <span class="video-section-kicker">YOUR RECENT ACTIVITY</span>
+                <h4>Watch history</h4>
+            </div>
+            {% if recent_watch_history %}<span class="video-section-count">{{ recent_watch_history|length }} recent</span>{% endif %}
+        </div>
         {% if recent_watch_history %}
         <div class="video-grid">
             {% for item in recent_watch_history %}
@@ -59,7 +88,7 @@
                 data-channel="{{ item.channel_name|default:'YouTube' }}">
                 <img src="https://img.youtube.com/vi/{{ item.youtube_video_id }}/hqdefault.jpg" alt="Video thumbnail">
                 <span>
-                    {{ item.video_title|default:item.youtube_video_id|truncatechars:48 }}
+                    <span class="video-card-title">{{ item.video_title|default:item.youtube_video_id|truncatechars:48 }}</span>
                     <small class="watch-history-meta">{{ item.channel_name|default:"YouTube" }} · {{ item.watched_seconds }} seconds watched</small>
                     <small class="watch-history-meta">Last watched {{ item.last_watched_at|date:"M j, Y g:i A" }}</small>
                 </span>
@@ -67,7 +96,7 @@
             {% endfor %}
         </div>
         {% else %}
-        <p class="text-muted mb-0">Videos you watch here will appear in this list.</p>
+        <p class="watch-history-empty">Videos you watch here will appear in this list.</p>
         {% endif %}
     </section>
 </div>
