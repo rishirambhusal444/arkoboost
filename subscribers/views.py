@@ -2185,7 +2185,12 @@ def enter_watch_tasks(request):
     my_videos = list(
         Video.objects.filter(owner_user=request.user).order_by("created_at", "id")[:3]
     )
-    return render(request, "subscribers/watch_enter.html", {"my_videos": my_videos})
+    preview_video_id = _extract_youtube_video_id(my_videos[0].video_url) if my_videos else ""
+    return render(
+        request,
+        "subscribers/watch_enter.html",
+        {"my_videos": my_videos, "preview_video_id": preview_video_id},
+    )
 
 
 @login_required
