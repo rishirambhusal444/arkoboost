@@ -43,21 +43,31 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 0.75rem;
     }
-    .watch-video-mini-card {
+    .watch-video-card {
+        display: flex;
         min-width: 0;
-        padding: 0.55rem;
+        flex-direction: column;
         border: 1px solid #dfe8f8;
         border-radius: 10px;
         color: #25324a;
         background: #fff;
+    }
+    .watch-video-select {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        padding: 0.55rem;
+        border: 0;
+        color: #25324a;
+        background: transparent;
         text-align: left;
         cursor: pointer;
     }
-    .watch-video-mini-card[aria-pressed="true"] {
+    .watch-video-card.is-selected {
         border-color: #0d6efd;
         box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.15);
     }
-    .watch-video-mini-card img {
+    .watch-video-select img {
         display: block;
         width: 100%;
         aspect-ratio: 16 / 9;
@@ -66,14 +76,60 @@
         border-radius: 7px;
         background: #e8edf5;
     }
-    .watch-video-mini-card strong,
-    .watch-video-mini-card small {
+    .watch-video-select strong,
+    .watch-video-select small {
         display: block;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
-    .watch-video-mini-card small { margin-top: 0.2rem; color: #667085; }
+    .watch-video-select small { margin-top: 0.2rem; color: #667085; }
+    .watch-video-empty {
+        display: grid;
+        min-height: 120px;
+        place-content: center;
+        padding: 0.75rem;
+        color: #667085;
+        text-align: center;
+        background: #f5f8fc;
+    }
+    .watch-video-card-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-top: auto;
+        padding: 0.6rem 0.7rem;
+        border-top: 1px solid #e8edf5;
+        background: #f8fbff;
+    }
+    .watch-video-card-status { color: #667085; font-size: 0.8rem; }
+    .watch-video-edit { position: relative; }
+    .watch-video-edit summary {
+        padding: 0.35rem 0.8rem;
+        border-radius: 7px;
+        color: #fff;
+        background: #0d6efd;
+        font-size: 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+        list-style: none;
+    }
+    .watch-video-edit summary::-webkit-details-marker { display: none; }
+    .watch-video-edit[open] summary { background: #0a4fb4; }
+    .watch-video-edit[open] { z-index: 10; }
+    .watch-video-edit-content {
+        position: absolute;
+        z-index: 5;
+        top: calc(100% + 0.45rem);
+        right: 0;
+        width: min(290px, calc(100vw - 3rem));
+        padding: 1rem;
+        border: 1px solid #dfe8f8;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+    }
     .watch-preview-empty {
         display: flex;
         min-height: 100%;
@@ -85,7 +141,7 @@
     }
     .watch-links-card {
         margin-top: 1rem;
-        overflow: hidden;
+        overflow: visible;
         border: 1px solid #dfe8f8;
         border-radius: 12px;
         background: #fff;
@@ -98,21 +154,6 @@
         font-weight: 800;
         color: #202637;
     }
-    .watch-link-editor summary {
-        padding: 0.85rem 1.25rem;
-        border-top: 1px solid #e8edf5;
-        color: #0d58c9;
-        background: #f8fbff;
-        font-weight: 800;
-        cursor: pointer;
-        list-style: none;
-    }
-    .watch-link-editor summary::-webkit-details-marker { display: none; }
-    .watch-link-editor summary::after { content: "＋"; float: right; }
-    .watch-link-editor[open] summary::after { content: "−"; }
-    .watch-link-editor-content { padding: 1.25rem; border-top: 1px solid #e8edf5; }
-    .watch-link-editor summary::after { content: "Edit"; float: right; }
-    .watch-link-editor[open] summary::after { content: "Close"; }
     .watch-link-row {
         display: grid;
         grid-template-columns: 100px minmax(0, 1fr);
@@ -143,14 +184,17 @@
     @media (max-width: 640px) {
         .watch-link-row { grid-template-columns: 1fr; gap: 0.35rem; }
         .watch-video-card-grid { gap: 0.4rem; }
-        .watch-video-mini-card { padding: 0.35rem; font-size: 0.8rem; }
+        .watch-video-select { padding: 0.35rem; font-size: 0.8rem; }
+        .watch-video-card-footer { align-items: flex-start; flex-direction: column; }
+        .watch-video-edit-content { right: auto; left: 0; }
     }
 </style>
 
 <main class="container py-4 watch-welcome">
     <header class="watch-welcome-hero">
         <h1>Welcome to Watch Tasks</h1>
-        <p>Preview your current video below. Edit your links here, then save to open Watch Tasks.</p>
+        <p>Choose a video card to preview it. Click Edit in its footer to change the link. Save opens Watch Tasks.</p>
+        <p lang="ne" class="mt-2">भिडियोको पूर्वावलोकन हेर्न कार्ड छान्नुहोस्। लिङ्क सच्याउन कार्डको तलको Edit थिच्नुहोस्। Save गरेपछि Watch Tasks खुल्छ।</p>
     </header>
 
     <section class="watch-preview-frame" aria-label="Preview of your current video">
@@ -173,133 +217,128 @@
         {% endif %}
     </section>
 
-    {% if my_video_cards %}
     <section class="watch-links-card" aria-label="Your saved videos">
         <div class="watch-links-card-body">
-            <h2>My Videos</h2>
+            <h2>My Videos / मेरा भिडियोहरू</h2>
             <div class="watch-video-card-grid">
                 {% for card in my_video_cards %}
-                <button type="button" class="watch-video-mini-card" data-video-id="{{ card.video_id }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
-                    <img src="{{ card.thumbnail_url }}" alt="Video {{ card.slot_number }} thumbnail" loading="lazy">
-                    <strong>Video {{ card.slot_number }}</strong>
-                    <small>{{ card.video.video_url|truncatechars:38 }}</small>
-                </button>
+                <article class="watch-video-card{% if card.video_id == preview_video_id %} is-selected{% endif %}">
+                    {% if card.video_id %}
+                    <button type="button" class="watch-video-select" data-video-id="{{ card.video_id }}" aria-pressed="{% if card.video_id == preview_video_id %}true{% else %}false{% endif %}">
+                        <img src="{{ card.thumbnail_url }}" alt="Video {{ card.slot_number }} thumbnail" loading="lazy">
+                        <strong>Video {{ card.slot_number }}</strong>
+                        <small>{{ card.video_url|truncatechars:38 }}</small>
+                    </button>
+                    {% else %}
+                    <div class="watch-video-empty">
+                        <strong>Video {{ card.slot_number }}</strong>
+                        <span>No link saved / लिङ्क सुरक्षित छैन</span>
+                    </div>
+                    {% endif %}
+                    <footer class="watch-video-card-footer">
+                        <span class="watch-video-card-status">{% if card.video %}Saved / सुरक्षित{% else %}Empty / खाली{% endif %}</span>
+                        <details class="watch-video-edit">
+                            <summary>Edit</summary>
+                            <div class="watch-video-edit-content">
+                                <form method="post" action="{% url 'subscribers:save_watch_video_link' %}" class="watch-video-links-form" autocomplete="off">
+                                    {% csrf_token %}
+                                    <p class="watch-link-error" role="alert" hidden></p>
+                                    {% for saved_card in my_video_cards %}
+                                        {% if saved_card.slot_number == card.slot_number %}
+                                        <div class="watch-link-row">
+                                            <label class="watch-link-label" for="video_url_{{ card.slot_number }}_{{ saved_card.slot_number }}">Video {{ saved_card.slot_number }} link</label>
+                                            <input id="video_url_{{ card.slot_number }}_{{ saved_card.slot_number }}" name="video_url_{{ saved_card.slot_number }}" type="url" autocomplete="off" class="form-control video-link-input" placeholder="Paste a YouTube video link" value="{{ saved_card.video_url }}">
+                                        </div>
+                                        {% else %}
+                                        <input type="hidden" name="video_url_{{ saved_card.slot_number }}" class="video-link-input" value="{{ saved_card.video_url }}">
+                                        {% endif %}
+                                    {% endfor %}
+                                    <button type="submit" class="watch-link-save">Save and go to Watch Tasks / सेभ गरेर Watch Tasks मा जानुहोस्</button>
+                                </form>
+                            </div>
+                        </details>
+                    </footer>
+                </article>
                 {% endfor %}
             </div>
         </div>
-    </section>
-    {% endif %}
-
-    <section class="watch-links-card">
-        <div class="watch-links-card-body">
-            {% if not my_videos %}
-                <p class="text-muted mb-0">No video links saved yet.</p>
-            {% else %}
-                <h2>Current video</h2>
-                <p class="text-muted mb-0">The first saved video appears in the preview above.</p>
-            {% endif %}
-        </div>
-
-        <details class="watch-link-editor" {% if not my_videos %}open{% endif %}>
-            <summary>{% if my_videos %}Edit video links{% else %}Add video links{% endif %}</summary>
-            <div class="watch-link-editor-content">
-                <p class="text-muted">Add up to three different public YouTube videos. Leave unused rows empty.</p>
-                {% with v1=my_videos.0 v2=my_videos.1 v3=my_videos.2 %}
-                <form method="post" action="{% url 'subscribers:save_watch_video_link' %}" id="watch-video-links-form" autocomplete="off">
-                    {% csrf_token %}
-                    <p id="watch-link-form-error" class="watch-link-error" role="alert" hidden></p>
-                    <div class="watch-link-row">
-                        <label class="watch-link-label" for="video_url_1">Video 1</label>
-                        <input id="video_url_1" name="video_url_1" type="url" autocomplete="off" class="form-control video-link-input" placeholder="Paste a YouTube video link" value="{% if v1 %}{{ v1.video_url }}{% endif %}">
-                    </div>
-                    <div class="watch-link-row">
-                        <label class="watch-link-label" for="video_url_2">Video 2</label>
-                        <input id="video_url_2" name="video_url_2" type="url" autocomplete="off" class="form-control video-link-input" placeholder="Paste a YouTube video link" value="{% if v2 %}{{ v2.video_url }}{% endif %}">
-                    </div>
-                    <div class="watch-link-row">
-                        <label class="watch-link-label" for="video_url_3">Video 3</label>
-                        <input id="video_url_3" name="video_url_3" type="url" autocomplete="off" class="form-control video-link-input" placeholder="Paste a YouTube video link" value="{% if v3 %}{{ v3.video_url }}{% endif %}">
-                    </div>
-                    <button type="submit" class="watch-link-save">Save and go to Watch Tasks</button>
-                </form>
-                {% endwith %}
-            </div>
-        </details>
     </section>
 </main>
 
 <script>
     (function () {
         const preview = document.getElementById("watch-video-preview");
-        document.querySelectorAll(".watch-video-mini-card").forEach(function (card) {
+        document.querySelectorAll(".watch-video-select").forEach(function (card) {
             card.addEventListener("click", function () {
                 const videoId = card.dataset.videoId || "";
                 if (!preview || !videoId) return;
                 preview.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(videoId);
-                document.querySelectorAll(".watch-video-mini-card").forEach(function (item) {
+                document.querySelectorAll(".watch-video-select").forEach(function (item) {
+                    item.closest(".watch-video-card").classList.toggle("is-selected", item === card);
                     item.setAttribute("aria-pressed", item === card ? "true" : "false");
                 });
             });
         });
 
-        const form = document.getElementById("watch-video-links-form");
-        const errorBox = document.getElementById("watch-link-form-error");
-        if (!form || !errorBox) return;
+        document.querySelectorAll(".watch-video-links-form").forEach(function (form) {
+            const errorBox = form.querySelector(".watch-link-error");
+            if (!errorBox) return;
 
-        form.addEventListener("submit", function (event) {
-            const seenVideoIds = new Set();
-            let hasVideo = false;
-            errorBox.hidden = true;
-            errorBox.textContent = "";
+            form.addEventListener("submit", function (event) {
+                const seenVideoIds = new Set();
+                let hasVideo = false;
+                errorBox.hidden = true;
+                errorBox.textContent = "";
 
-            for (const input of form.querySelectorAll(".video-link-input")) {
-                const rawUrl = input.value.trim();
-                if (!rawUrl) continue;
-                hasVideo = true;
+                for (const input of form.querySelectorAll(".video-link-input")) {
+                    const rawUrl = input.value.trim();
+                    if (!rawUrl) continue;
+                    hasVideo = true;
 
-                let parsedUrl;
-                try {
-                    parsedUrl = new URL(rawUrl);
-                } catch (_error) {
-                    errorBox.textContent = "Enter a valid YouTube video link in each filled row.";
+                    let parsedUrl;
+                    try {
+                        parsedUrl = new URL(rawUrl);
+                    } catch (_error) {
+                        errorBox.textContent = "Enter a valid YouTube video link in each filled row.";
+                        errorBox.hidden = false;
+                        input.focus();
+                        event.preventDefault();
+                        return;
+                    }
+
+                    let host = parsedUrl.hostname.toLowerCase();
+                    if (host.startsWith("www.")) host = host.slice(4);
+                    const pathParts = parsedUrl.pathname.split("/").filter(Boolean);
+                    let videoId = "";
+                    if (host === "youtu.be") videoId = pathParts[0] || "";
+                    else if (host === "youtube.com" || host.endsWith(".youtube.com")) {
+                        if (parsedUrl.pathname === "/watch") videoId = parsedUrl.searchParams.get("v") || "";
+                        else if (["shorts", "embed"].includes(pathParts[0])) videoId = pathParts[1] || "";
+                    }
+
+                    if (!videoId) {
+                        errorBox.textContent = "Use a YouTube watch, Shorts, or youtu.be video link.";
+                        errorBox.hidden = false;
+                        input.focus();
+                        event.preventDefault();
+                        return;
+                    }
+                    if (seenVideoIds.has(videoId)) {
+                        errorBox.textContent = "The same video is in more than one row. Keep it once and leave other rows empty, or use different videos.";
+                        errorBox.hidden = false;
+                        input.focus();
+                        event.preventDefault();
+                        return;
+                    }
+                    seenVideoIds.add(videoId);
+                }
+
+                if (!hasVideo) {
+                    errorBox.textContent = "Add at least one YouTube video link before saving.";
                     errorBox.hidden = false;
-                    input.focus();
                     event.preventDefault();
-                    return;
                 }
-
-                let host = parsedUrl.hostname.toLowerCase();
-                if (host.startsWith("www.")) host = host.slice(4);
-                const pathParts = parsedUrl.pathname.split("/").filter(Boolean);
-                let videoId = "";
-                if (host === "youtu.be") videoId = pathParts[0] || "";
-                else if (host === "youtube.com" || host.endsWith(".youtube.com")) {
-                    if (parsedUrl.pathname === "/watch") videoId = parsedUrl.searchParams.get("v") || "";
-                    else if (["shorts", "embed"].includes(pathParts[0])) videoId = pathParts[1] || "";
-                }
-
-                if (!videoId) {
-                    errorBox.textContent = "Use a YouTube watch, Shorts, or youtu.be video link.";
-                    errorBox.hidden = false;
-                    input.focus();
-                    event.preventDefault();
-                    return;
-                }
-                if (seenVideoIds.has(videoId)) {
-                    errorBox.textContent = "The same video is in more than one row. Keep it once and leave other rows empty, or use different videos.";
-                    errorBox.hidden = false;
-                    input.focus();
-                    event.preventDefault();
-                    return;
-                }
-                seenVideoIds.add(videoId);
-            }
-
-            if (!hasVideo) {
-                errorBox.textContent = "Add at least one YouTube video link before saving.";
-                errorBox.hidden = false;
-                event.preventDefault();
-            }
+            });
         });
     })();
 </script>
