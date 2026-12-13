@@ -65,7 +65,6 @@
         border-top: 1px solid #e8edf5;
         background: #f8fbff;
     }
-    .watch-video-card-status { color: #667085; font-size: 0.8rem; }
     .watch-video-link-slot { min-width: 0; flex: 1; }
     .watch-video-link-input {
         width: 100%;
@@ -73,7 +72,6 @@
         padding: 0.3rem 0.45rem;
         font-size: 0.82rem;
     }
-    .watch-video-link-input[hidden] { display: none; }
     .watch-video-edit-toggle {
         padding: 0.35rem 0.8rem;
         flex: 0 0 auto;
@@ -86,6 +84,7 @@
         cursor: pointer;
     }
     .watch-video-edit-toggle:hover { background: #0a4fb4; }
+    .watch-video-edit-toggle[aria-pressed="true"] { background: #0a4fb4; }
     .watch-link-row {
         display: grid;
         grid-template-columns: 100px minmax(0, 1fr);
@@ -122,7 +121,6 @@
         .watch-link-row { grid-template-columns: 1fr; gap: 0.35rem; }
         .watch-video-card-grid { grid-template-columns: 1fr; gap: 0.6rem; }
         .watch-video-card-footer { align-items: center; }
-        .watch-video-card-status { min-width: 0; }
     }
 </style>
 
@@ -152,11 +150,10 @@
                 </div>
                 <footer class="watch-video-card-footer">
                     <div class="watch-video-link-slot">
-                        <span class="watch-video-card-status">{% if card.video %}Saved / सुरक्षित{% else %}Empty / खाली{% endif %}</span>
                         <label class="visually-hidden" for="video_url_{{ card.slot_number }}">Video {{ card.slot_number }} link</label>
-                        <input id="video_url_{{ card.slot_number }}" name="video_url_{{ card.slot_number }}" type="url" autocomplete="off" class="form-control video-link-input watch-video-link-input" placeholder="Paste a YouTube video link" value="{{ card.video_url }}" hidden>
+                        <input id="video_url_{{ card.slot_number }}" name="video_url_{{ card.slot_number }}" type="url" autocomplete="off" class="form-control video-link-input watch-video-link-input" placeholder="Paste a YouTube video link" value="{{ card.video_url }}" readonly>
                     </div>
-                    <button type="button" class="watch-video-edit-toggle" aria-expanded="false" aria-controls="video_url_{{ card.slot_number }}">Edit</button>
+                    <button type="button" class="watch-video-edit-toggle" aria-pressed="false" aria-controls="video_url_{{ card.slot_number }}">Edit</button>
                 </footer>
             </article>
             {% endfor %}
@@ -177,12 +174,10 @@
             button.addEventListener("click", function () {
                 const card = button.closest(".watch-video-card");
                 const input = card.querySelector(".video-link-input");
-                const status = card.querySelector(".watch-video-card-status");
-                const showInput = input.hidden;
-                input.hidden = !showInput;
-                status.hidden = showInput;
-                button.setAttribute("aria-expanded", showInput ? "true" : "false");
-                if (showInput) input.focus();
+                input.readOnly = false;
+                button.setAttribute("aria-pressed", "true");
+                input.focus();
+                input.select();
             });
         });
 
@@ -195,10 +190,9 @@
             function showInputError(input, message) {
                 errorBox.textContent = message;
                 errorBox.hidden = false;
-                input.hidden = false;
                 const card = input.closest(".watch-video-card");
-                card.querySelector(".watch-video-card-status").hidden = true;
-                card.querySelector(".watch-video-edit-toggle").setAttribute("aria-expanded", "true");
+                input.readOnly = false;
+                card.querySelector(".watch-video-edit-toggle").setAttribute("aria-pressed", "true");
                 input.focus();
                 event.preventDefault();
             }
