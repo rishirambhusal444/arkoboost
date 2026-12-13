@@ -359,6 +359,47 @@
             </article>
         </section>
 
+        <section class="task-panel follow-task-panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="panel-kicker">YOUR ASSIGNED PAGES</span>
+                    <h2>Your Facebook Follow Tasks</h2>
+                </div>
+                <span class="task-count">{{ pending_rows|length }} tasks</span>
+            </div>
+            {% if pending_rows %}
+                <div class="task-matrix">
+                    {% for row in pending_rows %}
+                        <article class="task-cell">
+                            <div class="task-cell-header">
+                                <div class="task-user">
+                                    <strong>{{ row.target_profile.page_name|default:row.target_profile.user.username }}</strong>
+                                    <span class="handle-note">{{ row.target_profile.profile_url }}</span>
+                                </div>
+                                <form
+                                    method="post"
+                                    action="{% url 'subscribers:manual_facebook_follow_task_assign' %}"
+                                    class="manual-facebook-follow-form"
+                                    data-web-url="{{ row.target_profile.profile_url }}"
+                                    data-app-url="fb://facewebmodal/f?href={{ row.target_profile.profile_url }}"
+                                >
+                                    {% csrf_token %}
+                                    <input type="hidden" name="target_profile_id" value="{{ row.target_profile.id }}">
+                                    {% if row.target_profile.id in unverified_target_ids %}
+                                        <button type="button" class="btn-follow" disabled>Unverified</button>
+                                    {% else %}
+                                        <button type="submit" class="btn-follow">Follow</button>
+                                    {% endif %}
+                                </form>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="facebook-empty-state">No Facebook follow tasks yet. New assigned pages will appear here.</p>
+            {% endif %}
+        </section>
+
         <section class="task-panel verify-panel">
             <div class="panel-heading">
                 <div>
@@ -413,47 +454,6 @@
                 </video>
             </section>
         </div>
-
-        <section class="task-panel follow-task-panel">
-            <div class="panel-heading">
-                <div>
-                    <span class="panel-kicker">YOUR ASSIGNED PAGES</span>
-                    <h2>Your Facebook Follow Tasks</h2>
-                </div>
-                <span class="task-count">{{ pending_rows|length }} tasks</span>
-            </div>
-            {% if pending_rows %}
-                <div class="task-matrix">
-                    {% for row in pending_rows %}
-                        <article class="task-cell">
-                            <div class="task-cell-header">
-                                <div class="task-user">
-                                    <strong>{{ row.target_profile.page_name|default:row.target_profile.user.username }}</strong>
-                                    <span class="handle-note">{{ row.target_profile.profile_url }}</span>
-                                </div>
-                                <form
-                                    method="post"
-                                    action="{% url 'subscribers:manual_facebook_follow_task_assign' %}"
-                                    class="manual-facebook-follow-form"
-                                    data-web-url="{{ row.target_profile.profile_url }}"
-                                    data-app-url="fb://facewebmodal/f?href={{ row.target_profile.profile_url }}"
-                                >
-                                    {% csrf_token %}
-                                    <input type="hidden" name="target_profile_id" value="{{ row.target_profile.id }}">
-                                    {% if row.target_profile.id in unverified_target_ids %}
-                                        <button type="button" class="btn-follow" disabled>Unverified</button>
-                                    {% else %}
-                                        <button type="submit" class="btn-follow">Follow</button>
-                                    {% endif %}
-                                </form>
-                            </div>
-                        </article>
-                    {% endfor %}
-                </div>
-            {% else %}
-                <p class="facebook-empty-state">No Facebook follow tasks yet. New assigned pages will appear here.</p>
-            {% endif %}
-        </section>
 
         <section class="task-panel manage-panel">
             <div>
