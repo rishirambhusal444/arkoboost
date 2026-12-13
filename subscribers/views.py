@@ -2185,11 +2185,27 @@ def enter_watch_tasks(request):
     my_videos = list(
         Video.objects.filter(owner_user=request.user).order_by("created_at", "id")[:3]
     )
-    preview_video_id = _extract_youtube_video_id(my_videos[0].video_url) if my_videos else ""
+    my_video_cards = []
+    for slot_number, video in enumerate(my_videos, start=1):
+        video_id = _extract_youtube_video_id(video.video_url)
+        if video_id:
+            my_video_cards.append(
+                {
+                    "video": video,
+                    "video_id": video_id,
+                    "slot_number": slot_number,
+                    "thumbnail_url": f"https://img.youtube.com/vi/{video_id}/mqdefault.jpg",
+                }
+            )
+    preview_video_id = my_video_cards[0]["video_id"] if my_video_cards else ""
     return render(
         request,
         "subscribers/watch_enter.html",
-        {"my_videos": my_videos, "preview_video_id": preview_video_id},
+        {
+            "my_videos": my_videos,
+            "my_video_cards": my_video_cards,
+            "preview_video_id": preview_video_id,
+        },
     )
 
 

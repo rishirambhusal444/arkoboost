@@ -38,6 +38,42 @@
         height: 100%;
         border: 0;
     }
+    .watch-video-card-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+    .watch-video-mini-card {
+        min-width: 0;
+        padding: 0.55rem;
+        border: 1px solid #dfe8f8;
+        border-radius: 10px;
+        color: #25324a;
+        background: #fff;
+        text-align: left;
+        cursor: pointer;
+    }
+    .watch-video-mini-card[aria-pressed="true"] {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.15);
+    }
+    .watch-video-mini-card img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        margin-bottom: 0.5rem;
+        border-radius: 7px;
+        background: #e8edf5;
+    }
+    .watch-video-mini-card strong,
+    .watch-video-mini-card small {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .watch-video-mini-card small { margin-top: 0.2rem; color: #667085; }
     .watch-preview-empty {
         display: flex;
         min-height: 100%;
@@ -62,18 +98,6 @@
         font-weight: 800;
         color: #202637;
     }
-    .watch-current-links {
-        display: grid;
-        gap: 0.5rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-    .watch-current-links a {
-        display: block;
-        overflow-wrap: anywhere;
-        color: #0d58c9;
-    }
     .watch-link-editor summary {
         padding: 0.85rem 1.25rem;
         border-top: 1px solid #e8edf5;
@@ -87,6 +111,8 @@
     .watch-link-editor summary::after { content: "＋"; float: right; }
     .watch-link-editor[open] summary::after { content: "−"; }
     .watch-link-editor-content { padding: 1.25rem; border-top: 1px solid #e8edf5; }
+    .watch-link-editor summary::after { content: "Edit"; float: right; }
+    .watch-link-editor[open] summary::after { content: "Close"; }
     .watch-link-row {
         display: grid;
         grid-template-columns: 100px minmax(0, 1fr);
@@ -116,6 +142,8 @@
     .watch-link-save:hover { background: #0a4fb4; }
     @media (max-width: 640px) {
         .watch-link-row { grid-template-columns: 1fr; gap: 0.35rem; }
+        .watch-video-card-grid { gap: 0.4rem; }
+        .watch-video-mini-card { padding: 0.35rem; font-size: 0.8rem; }
     }
 </style>
 
@@ -128,6 +156,7 @@
     <section class="watch-preview-frame" aria-label="Preview of your current video">
         {% if preview_video_id %}
             <iframe
+                id="watch-video-preview"
                 src="https://www.youtube-nocookie.com/embed/{{ preview_video_id }}"
                 title="Your current YouTube video"
                 loading="lazy"
@@ -144,17 +173,30 @@
         {% endif %}
     </section>
 
+    {% if my_video_cards %}
+    <section class="watch-links-card" aria-label="Your saved videos">
+        <div class="watch-links-card-body">
+            <h2>My Videos</h2>
+            <div class="watch-video-card-grid">
+                {% for card in my_video_cards %}
+                <button type="button" class="watch-video-mini-card" data-video-id="{{ card.video_id }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                    <img src="{{ card.thumbnail_url }}" alt="Video {{ card.slot_number }} thumbnail" loading="lazy">
+                    <strong>Video {{ card.slot_number }}</strong>
+                    <small>{{ card.video.video_url|truncatechars:38 }}</small>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
     <section class="watch-links-card">
         <div class="watch-links-card-body">
-            <h2>Your video links</h2>
-            {% if my_videos %}
-                <ul class="watch-current-links">
-                    {% for video in my_videos %}
-                    <li><a href="{{ video.video_url }}" target="_blank" rel="noopener noreferrer">{{ video.video_url }}</a></li>
-                    {% endfor %}
-                </ul>
-            {% else %}
+            {% if not my_videos %}
                 <p class="text-muted mb-0">No video links saved yet.</p>
+            {% else %}
+                <h2>Current video</h2>
+                <p class="text-muted mb-0">The first saved video appears in the preview above.</p>
             {% endif %}
         </div>
 
@@ -188,6 +230,18 @@
 
 <script>
     (function () {
+        const preview = document.getElementById("watch-video-preview");
+        document.querySelectorAll(".watch-video-mini-card").forEach(function (card) {
+            card.addEventListener("click", function () {
+                const videoId = card.dataset.videoId || "";
+                if (!preview || !videoId) return;
+                preview.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(videoId);
+                document.querySelectorAll(".watch-video-mini-card").forEach(function (item) {
+                    item.setAttribute("aria-pressed", item === card ? "true" : "false");
+                });
+            });
+        });
+
         const form = document.getElementById("watch-video-links-form");
         const errorBox = document.getElementById("watch-link-form-error");
         if (!form || !errorBox) return;
