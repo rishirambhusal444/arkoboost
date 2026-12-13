@@ -66,32 +66,26 @@
         background: #f8fbff;
     }
     .watch-video-card-status { color: #667085; font-size: 0.8rem; }
-    .watch-video-edit { position: relative; }
-    .watch-video-edit summary {
+    .watch-video-link-slot { min-width: 0; flex: 1; }
+    .watch-video-link-input {
+        width: 100%;
+        min-width: 0;
+        padding: 0.3rem 0.45rem;
+        font-size: 0.82rem;
+    }
+    .watch-video-link-input[hidden] { display: none; }
+    .watch-video-edit-toggle {
         padding: 0.35rem 0.8rem;
+        flex: 0 0 auto;
+        border: 0;
         border-radius: 7px;
         color: #fff;
         background: #0d6efd;
         font-size: 0.9rem;
         font-weight: 700;
         cursor: pointer;
-        list-style: none;
     }
-    .watch-video-edit summary::-webkit-details-marker { display: none; }
-    .watch-video-edit[open] summary { background: #0a4fb4; }
-    .watch-video-edit[open] { z-index: 10; }
-    .watch-video-edit-content {
-        position: absolute;
-        z-index: 5;
-        top: calc(100% + 0.45rem);
-        right: 0;
-        width: min(290px, calc(100vw - 3rem));
-        padding: 1rem;
-        border: 1px solid #dfe8f8;
-        border-radius: 10px;
-        background: #fff;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
-    }
+    .watch-video-edit-toggle:hover { background: #0a4fb4; }
     .watch-link-row {
         display: grid;
         grid-template-columns: 100px minmax(0, 1fr);
@@ -126,9 +120,9 @@
     .watch-link-save:hover { background: #0a4fb4; }
     @media (max-width: 640px) {
         .watch-link-row { grid-template-columns: 1fr; gap: 0.35rem; }
-        .watch-video-card-grid { gap: 0.4rem; }
-        .watch-video-card-footer { align-items: flex-start; flex-direction: column; }
-        .watch-video-edit-content { right: auto; left: 0; }
+        .watch-video-card-grid { grid-template-columns: 1fr; gap: 0.6rem; }
+        .watch-video-card-footer { align-items: center; }
+        .watch-video-card-status { min-width: 0; }
     }
 </style>
 
@@ -157,16 +151,12 @@
                     {% if card.video_url %}<span class="watch-video-url" title="{{ card.video_url }}">{{ card.video_url }}</span>{% endif %}
                 </div>
                 <footer class="watch-video-card-footer">
-                    <span class="watch-video-card-status">{% if card.video %}Saved / सुरक्षित{% else %}Empty / खाली{% endif %}</span>
-                    <details class="watch-video-edit">
-                        <summary>Edit</summary>
-                        <div class="watch-video-edit-content">
-                            <div class="watch-link-row">
-                                <label class="watch-link-label" for="video_url_{{ card.slot_number }}">Video {{ card.slot_number }} link</label>
-                                <input id="video_url_{{ card.slot_number }}" name="video_url_{{ card.slot_number }}" type="url" autocomplete="off" class="form-control video-link-input" placeholder="Paste a YouTube video link" value="{{ card.video_url }}">
-                            </div>
-                        </div>
-                    </details>
+                    <div class="watch-video-link-slot">
+                        <span class="watch-video-card-status">{% if card.video %}Saved / सुरक्षित{% else %}Empty / खाली{% endif %}</span>
+                        <label class="visually-hidden" for="video_url_{{ card.slot_number }}">Video {{ card.slot_number }} link</label>
+                        <input id="video_url_{{ card.slot_number }}" name="video_url_{{ card.slot_number }}" type="url" autocomplete="off" class="form-control video-link-input watch-video-link-input" placeholder="Paste a YouTube video link" value="{{ card.video_url }}" hidden>
+                    </div>
+                    <button type="button" class="watch-video-edit-toggle" aria-expanded="false" aria-controls="video_url_{{ card.slot_number }}">Edit</button>
                 </footer>
             </article>
             {% endfor %}
@@ -183,6 +173,19 @@
         const errorBox = document.getElementById("watch-link-form-error");
         if (!form || !errorBox) return;
 
+        document.querySelectorAll(".watch-video-edit-toggle").forEach(function (button) {
+            button.addEventListener("click", function () {
+                const card = button.closest(".watch-video-card");
+                const input = card.querySelector(".video-link-input");
+                const status = card.querySelector(".watch-video-card-status");
+                const showInput = input.hidden;
+                input.hidden = !showInput;
+                status.hidden = showInput;
+                button.setAttribute("aria-expanded", showInput ? "true" : "false");
+                if (showInput) input.focus();
+            });
+        });
+
         form.addEventListener("submit", function (event) {
             const seenVideoIds = new Set();
             let hasVideo = false;
@@ -192,8 +195,10 @@
             function showInputError(input, message) {
                 errorBox.textContent = message;
                 errorBox.hidden = false;
-                const editor = input.closest("details");
-                if (editor) editor.open = true;
+                input.hidden = false;
+                const card = input.closest(".watch-video-card");
+                card.querySelector(".watch-video-card-status").hidden = true;
+                card.querySelector(".watch-video-edit-toggle").setAttribute("aria-expanded", "true");
                 input.focus();
                 event.preventDefault();
             }
