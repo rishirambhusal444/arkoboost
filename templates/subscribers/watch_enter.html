@@ -108,10 +108,15 @@
         color: #9d1c1c;
         background: #fff0f0;
     }
+    .watch-video-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 1rem;
+    }
     .watch-link-save {
-        width: 100%;
+        min-width: 150px;
         margin-top: 0.25rem;
-        padding: 0.8rem 1rem;
+        padding: 0.65rem 1.5rem;
         border: 0;
         border-radius: 9px;
         color: #fff;
@@ -129,114 +134,109 @@
 
 <main class="container py-4 watch-welcome">
     <section class="watch-page-instructions" aria-label="Instructions / निर्देशन">
-        <p>Click Edit on a video card to change its YouTube link. Save opens Watch Tasks.</p>
-        <p lang="ne">YouTube लिङ्क परिवर्तन गर्न भिडियो कार्डको Edit थिच्नुहोस्। Save गरेपछि Watch Tasks खुल्छ।</p>
+        <p>Click Edit on a card to change its YouTube link. Click Save below the cards when finished; it opens Watch Tasks.</p>
+        <p lang="ne">YouTube लिङ्क परिवर्तन गर्न कार्डको Edit थिच्नुहोस्। सकिएपछि कार्डहरू मुनिको Save थिच्नुहोस्; त्यसपछि Watch Tasks खुल्छ।</p>
     </section>
 
-    <div class="watch-video-card-grid" aria-label="My videos / मेरा भिडियोहरू">
-        {% for card in my_video_cards %}
-        <article class="watch-video-card">
-            {% if card.video_id %}
-                <img class="watch-video-thumbnail" src="{{ card.thumbnail_url }}" alt="Video {{ card.slot_number }} thumbnail" loading="lazy">
-            {% else %}
-                <div class="watch-video-empty">
+    <form method="post" action="{% url 'subscribers:save_watch_video_link' %}" id="watch-video-links-form" autocomplete="off" novalidate>
+        {% csrf_token %}
+        <p id="watch-link-form-error" class="watch-link-error" role="alert" hidden></p>
+        <div class="watch-video-card-grid" aria-label="My videos / मेरा भिडियोहरू">
+            {% for card in my_video_cards %}
+            <article class="watch-video-card">
+                {% if card.video_id %}
+                    <img class="watch-video-thumbnail" src="{{ card.thumbnail_url }}" alt="Video {{ card.slot_number }} thumbnail" loading="lazy">
+                {% else %}
+                    <div class="watch-video-empty">
+                        <strong>Video {{ card.slot_number }}</strong>
+                        <span>No link saved / लिङ्क सुरक्षित छैन</span>
+                    </div>
+                {% endif %}
+                <div class="watch-video-card-body">
                     <strong>Video {{ card.slot_number }}</strong>
-                    <span>No link saved / लिङ्क सुरक्षित छैन</span>
+                    {% if card.video_url %}<span class="watch-video-url" title="{{ card.video_url }}">{{ card.video_url }}</span>{% endif %}
                 </div>
-            {% endif %}
-            <div class="watch-video-card-body">
-                <strong>Video {{ card.slot_number }}</strong>
-                {% if card.video_url %}<span class="watch-video-url" title="{{ card.video_url }}">{{ card.video_url }}</span>{% endif %}
-            </div>
-                    <footer class="watch-video-card-footer">
-                        <span class="watch-video-card-status">{% if card.video %}Saved / सुरक्षित{% else %}Empty / खाली{% endif %}</span>
-                        <details class="watch-video-edit">
-                            <summary>Edit</summary>
-                            <div class="watch-video-edit-content">
-                                <form method="post" action="{% url 'subscribers:save_watch_video_link' %}" class="watch-video-links-form" autocomplete="off">
-                                    {% csrf_token %}
-                                    <p class="watch-link-error" role="alert" hidden></p>
-                                    {% for saved_card in my_video_cards %}
-                                        {% if saved_card.slot_number == card.slot_number %}
-                                        <div class="watch-link-row">
-                                            <label class="watch-link-label" for="video_url_{{ card.slot_number }}_{{ saved_card.slot_number }}">Video {{ saved_card.slot_number }} link</label>
-                                            <input id="video_url_{{ card.slot_number }}_{{ saved_card.slot_number }}" name="video_url_{{ saved_card.slot_number }}" type="url" autocomplete="off" class="form-control video-link-input" placeholder="Paste a YouTube video link" value="{{ saved_card.video_url }}">
-                                        </div>
-                                        {% else %}
-                                        <input type="hidden" name="video_url_{{ saved_card.slot_number }}" class="video-link-input" value="{{ saved_card.video_url }}">
-                                        {% endif %}
-                                    {% endfor %}
-                                    <button type="submit" class="watch-link-save">Save and go to Watch Tasks / सेभ गरेर Watch Tasks मा जानुहोस्</button>
-                                </form>
+                <footer class="watch-video-card-footer">
+                    <span class="watch-video-card-status">{% if card.video %}Saved / सुरक्षित{% else %}Empty / खाली{% endif %}</span>
+                    <details class="watch-video-edit">
+                        <summary>Edit</summary>
+                        <div class="watch-video-edit-content">
+                            <div class="watch-link-row">
+                                <label class="watch-link-label" for="video_url_{{ card.slot_number }}">Video {{ card.slot_number }} link</label>
+                                <input id="video_url_{{ card.slot_number }}" name="video_url_{{ card.slot_number }}" type="url" autocomplete="off" class="form-control video-link-input" placeholder="Paste a YouTube video link" value="{{ card.video_url }}">
                             </div>
-                        </details>
-                    </footer>
-        </article>
-        {% endfor %}
-    </div>
+                        </div>
+                    </details>
+                </footer>
+            </article>
+            {% endfor %}
+        </div>
+        <div class="watch-video-actions">
+            <button type="submit" class="watch-link-save">Save</button>
+        </div>
+    </form>
 </main>
 
 <script>
     (function () {
-        document.querySelectorAll(".watch-video-links-form").forEach(function (form) {
-            const errorBox = form.querySelector(".watch-link-error");
-            if (!errorBox) return;
+        const form = document.getElementById("watch-video-links-form");
+        const errorBox = document.getElementById("watch-link-form-error");
+        if (!form || !errorBox) return;
 
-            form.addEventListener("submit", function (event) {
-                const seenVideoIds = new Set();
-                let hasVideo = false;
-                errorBox.hidden = true;
-                errorBox.textContent = "";
+        form.addEventListener("submit", function (event) {
+            const seenVideoIds = new Set();
+            let hasVideo = false;
+            errorBox.hidden = true;
+            errorBox.textContent = "";
 
-                for (const input of form.querySelectorAll(".video-link-input")) {
-                    const rawUrl = input.value.trim();
-                    if (!rawUrl) continue;
-                    hasVideo = true;
+            function showInputError(input, message) {
+                errorBox.textContent = message;
+                errorBox.hidden = false;
+                const editor = input.closest("details");
+                if (editor) editor.open = true;
+                input.focus();
+                event.preventDefault();
+            }
 
-                    let parsedUrl;
-                    try {
-                        parsedUrl = new URL(rawUrl);
-                    } catch (_error) {
-                        errorBox.textContent = "Enter a valid YouTube video link in each filled row.";
-                        errorBox.hidden = false;
-                        input.focus();
-                        event.preventDefault();
-                        return;
-                    }
+            for (const input of form.querySelectorAll(".video-link-input")) {
+                const rawUrl = input.value.trim();
+                if (!rawUrl) continue;
+                hasVideo = true;
 
-                    let host = parsedUrl.hostname.toLowerCase();
-                    if (host.startsWith("www.")) host = host.slice(4);
-                    const pathParts = parsedUrl.pathname.split("/").filter(Boolean);
-                    let videoId = "";
-                    if (host === "youtu.be") videoId = pathParts[0] || "";
-                    else if (host === "youtube.com" || host.endsWith(".youtube.com")) {
-                        if (parsedUrl.pathname === "/watch") videoId = parsedUrl.searchParams.get("v") || "";
-                        else if (["shorts", "embed"].includes(pathParts[0])) videoId = pathParts[1] || "";
-                    }
-
-                    if (!videoId) {
-                        errorBox.textContent = "Use a YouTube watch, Shorts, or youtu.be video link.";
-                        errorBox.hidden = false;
-                        input.focus();
-                        event.preventDefault();
-                        return;
-                    }
-                    if (seenVideoIds.has(videoId)) {
-                        errorBox.textContent = "The same video is in more than one row. Keep it once and leave other rows empty, or use different videos.";
-                        errorBox.hidden = false;
-                        input.focus();
-                        event.preventDefault();
-                        return;
-                    }
-                    seenVideoIds.add(videoId);
+                let parsedUrl;
+                try {
+                    parsedUrl = new URL(rawUrl);
+                } catch (_error) {
+                    showInputError(input, "Enter a valid YouTube video link in each filled row.");
+                    return;
                 }
 
-                if (!hasVideo) {
-                    errorBox.textContent = "Add at least one YouTube video link before saving.";
-                    errorBox.hidden = false;
-                    event.preventDefault();
+                let host = parsedUrl.hostname.toLowerCase();
+                if (host.startsWith("www.")) host = host.slice(4);
+                const pathParts = parsedUrl.pathname.split("/").filter(Boolean);
+                let videoId = "";
+                if (host === "youtu.be") videoId = pathParts[0] || "";
+                else if (host === "youtube.com" || host.endsWith(".youtube.com")) {
+                    if (parsedUrl.pathname === "/watch") videoId = parsedUrl.searchParams.get("v") || "";
+                    else if (["shorts", "embed"].includes(pathParts[0])) videoId = pathParts[1] || "";
                 }
-            });
+
+                if (!videoId) {
+                    showInputError(input, "Use a YouTube watch, Shorts, or youtu.be video link.");
+                    return;
+                }
+                if (seenVideoIds.has(videoId)) {
+                    showInputError(input, "The same video is in more than one row. Keep it once and leave other rows empty, or use different videos.");
+                    return;
+                }
+                seenVideoIds.add(videoId);
+            }
+
+            if (!hasVideo) {
+                errorBox.textContent = "Add at least one YouTube video link before saving.";
+                errorBox.hidden = false;
+                event.preventDefault();
+            }
         });
     })();
 </script>
