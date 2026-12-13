@@ -8,21 +8,23 @@
         --theme-primary-dark: #0f5fc4;
         --theme-soft-bg: #f3f8ff;
         --theme-soft-border: #d4e3ff;
+        max-width: 1180px;
+        margin: 1.5rem auto;
         display: grid;
         gap: 1rem;
-    }
-
-    .facebook-shell .task-panel h2 {
-        color: var(--theme-primary-dark);
+        padding-bottom: 1.5rem;
     }
 
     .facebook-shell .btn-primary {
         background: var(--theme-primary);
         color: #fff;
+        border-color: var(--theme-primary);
+        font-weight: 800;
     }
 
     .facebook-shell .btn-primary:hover {
         background: var(--theme-primary-dark);
+        border-color: var(--theme-primary-dark);
     }
 
     .facebook-shell .btn-secondary {
@@ -37,34 +39,168 @@
     }
 
     .facebook-header {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        overflow: hidden;
+        min-height: 150px;
         background: linear-gradient(135deg, #1877f2 0%, #5a9cff 100%);
         color: #fff;
-        padding: 1.5rem;
-        border-radius: 8px;
+        padding: 1.8rem 2rem;
+        border-radius: 18px;
+        box-shadow: 0 14px 30px rgba(24, 119, 242, 0.2);
     }
+
+    .facebook-header::after {
+        position: absolute;
+        right: 4.8rem;
+        bottom: -6.5rem;
+        width: 16rem;
+        height: 16rem;
+        border: 1px solid rgba(255, 255, 255, 0.17);
+        border-radius: 50%;
+        content: "";
+    }
+
+    .facebook-header > div { position: relative; z-index: 1; }
+    .facebook-kicker,
+    .panel-kicker {
+        display: block;
+        margin-bottom: 0.4rem;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+    }
+    .facebook-kicker { color: rgba(255, 255, 255, 0.78); }
+    .facebook-header h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.25rem); font-weight: 850; }
+    .facebook-header p { margin: 0.4rem 0 0; color: rgba(255, 255, 255, 0.9); }
+    .facebook-mark {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        width: 4.2rem;
+        height: 4.2rem;
+        place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        border-radius: 1.25rem;
+        color: #1877f2;
+        background: #fff;
+        box-shadow: 0 8px 20px rgba(7, 61, 137, 0.18);
+        font-family: Arial, sans-serif;
+        font-size: 3.2rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .facebook-score-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .facebook-score-card {
+        display: grid;
+        gap: 0.25rem;
+        padding: 1.1rem 1.25rem;
+        border: 1px solid var(--theme-soft-border);
+        border-radius: 15px;
+        background: linear-gradient(135deg, #fff 20%, #f2f7ff 100%);
+        box-shadow: 0 5px 16px rgba(28, 82, 151, 0.06);
+    }
+    .score-label { color: #687c9a; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; }
+    .facebook-score-card strong { color: var(--theme-primary-dark); font-size: 2rem; line-height: 1.1; }
+    .facebook-score-card small { color: #71819a; font-size: 0.8rem; }
 
     .task-panel {
         background: #fff;
-        border-radius: 8px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5ecf6;
+        border-radius: 16px;
         padding: 1.25rem;
         position: relative;
+        box-shadow: 0 8px 24px rgba(24, 45, 80, 0.06);
+    }
+
+    .task-panel h2 { margin: 0; color: var(--theme-primary-dark); font-size: 1.22rem; font-weight: 800; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+    .panel-heading > div { min-width: 0; }
+    .panel-kicker { color: #7a8da9; }
+    .panel-description { margin: 0.35rem 0 0; color: #6c7c93; font-size: 0.9rem; }
+    .panel-icon {
+        display: grid;
+        width: 2.6rem;
+        height: 2.6rem;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 12px;
+        color: #1877f2;
+        background: #eaf3ff;
+        font-size: 1.25rem;
+        font-weight: 900;
+    }
+    .verify-panel { border-top: 4px solid var(--theme-primary); }
+
+    .filter-guide { display: flex; justify-content: center; margin: 0.8rem 0 1rem; }
+    .filter-guide-frame {
+        width: min(560px, 100%);
+        max-height: 340px;
+        overflow: auto;
+        border: 1px solid var(--theme-soft-border);
+        border-radius: 12px;
+        background: #f8fbff;
+        box-shadow: 0 4px 14px rgba(15, 95, 196, 0.08);
+    }
+    .filter-guide-frame img { display: block; width: 100%; height: auto; }
+    .verify-form { margin-top: 0.9rem; }
+    .verify-file-label {
+        display: grid;
+        flex: 1 1 280px;
+        gap: 0.4rem;
+        color: #405776;
+        font-size: 0.86rem;
+        font-weight: 700;
+    }
+    .verify-file-label input {
+        width: 100%;
+        max-width: 100%;
+        padding: 0.55rem;
+        border: 1px solid #cbd9eb;
+        border-radius: 10px;
+        color: #405776;
+        background: #f9fbfe;
+    }
+    .verify-row .btn-primary { min-height: 44px; border-radius: 10px; padding: 0.6rem 1.1rem; }
+    .facebook-guides-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .guide-panel h2 { margin-bottom: 0.85rem; }
+    .guide-video-portrait {
+        display: block;
+        width: min(100%, 350px);
+        aspect-ratio: 9 / 16;
+        height: auto;
+        margin: 0 auto;
+        border: 1px solid #dce5f1;
+        border-radius: 14px;
+        background: #101827;
+        object-fit: contain;
+        box-shadow: 0 8px 20px rgba(13, 37, 69, 0.12);
     }
 
     .task-matrix {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-        gap: 1rem;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 0.85rem;
         margin-top: 1rem;
     }
 
     .task-cell {
         border: 1px solid var(--theme-soft-border);
-        border-radius: 8px;
-        background: var(--theme-soft-bg);
-        padding: 0.75rem;
+        border-radius: 13px;
+        background: linear-gradient(145deg, #fff, var(--theme-soft-bg));
+        padding: 0.9rem;
         display: grid;
-        gap: 0.55rem;
+        gap: 0.7rem;
+        transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+    }
+
+    .task-cell:hover {
+        transform: translateY(-2px);
+        border-color: #9fc3f6;
+        box-shadow: 0 8px 18px rgba(24, 119, 242, 0.1);
     }
 
     .task-cell-header {
@@ -78,28 +214,39 @@
         display: block;
         color: var(--theme-primary-dark);
         overflow-wrap: anywhere;
+        font-size: 1rem;
     }
 
     .handle-note {
         display: block;
         margin-top: 0.2rem;
-        color: #555;
+        color: #667893;
         font-size: 0.82rem;
         overflow-wrap: anywhere;
+        line-height: 1.45;
     }
 
     .btn-follow {
         background: var(--theme-primary);
         color: #fff;
         border: none;
-        border-radius: 6px;
-        padding: 0.45rem 0.8rem;
+        border-radius: 9px;
+        padding: 0.5rem 0.9rem;
         font-weight: 700;
         cursor: pointer;
+        box-shadow: 0 4px 10px rgba(24, 119, 242, 0.18);
+        transition: background 150ms ease, transform 150ms ease;
+    }
+
+    .btn-follow:not(:disabled):hover {
+        background: var(--theme-primary-dark);
+        transform: translateY(-1px);
     }
 
     .btn-follow:disabled {
-        background: #9dbff0;
+        color: #345780;
+        background: #dceaff;
+        box-shadow: none;
         cursor: not-allowed;
     }
 
@@ -108,11 +255,11 @@
         gap: 0.6rem;
         align-items: center;
         flex-wrap: wrap;
-        margin: 0.8rem 0 1rem;
-    }
-
-    .verify-row input[type="file"] {
-        max-width: 280px;
+        margin: 1rem 0 0.25rem;
+        padding: 0.9rem;
+        border: 1px dashed #bfd2ee;
+        border-radius: 12px;
+        background: #f8fbff;
     }
 
     .status-pill {
@@ -122,89 +269,159 @@
         background: #e7f0ff;
         color: #0f5fc4;
         font-weight: 800;
+        font-size: 0.82rem;
     }
 
     .verify-error {
-        margin-top: 0.55rem;
+        margin: 0.7rem 0;
         color: #a01b1b;
         background: #ffeaea;
         border: 1px solid #f3c2c2;
         border-radius: 8px;
-        padding: 0.5rem 0.65rem;
+        padding: 0.7rem 0.85rem;
     }
 
-    .guide-video-portrait {
-        display: block;
-        width: min(100%, 420px);
-        aspect-ratio: 9 / 16;
-        height: auto;
-        margin: 0 auto;
-        border: 0;
-        border-radius: 10px;
-        background: #000;
-        object-fit: contain;
+    .task-count {
+        flex: 0 0 auto;
+        padding: 0.4rem 0.7rem;
+        border: 1px solid var(--theme-soft-border);
+        border-radius: 999px;
+        color: var(--theme-primary-dark);
+        background: var(--theme-soft-bg);
+        font-size: 0.8rem;
+        font-weight: 800;
+    }
+
+    .facebook-empty-state {
+        margin: 1rem 0 0;
+        padding: 1rem;
+        border: 1px dashed #bfd2ee;
+        border-radius: 12px;
+        color: #657894;
+        background: #f8fbff;
+    }
+
+    .manage-panel {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        background: linear-gradient(135deg, #fff, #f5f9ff);
+    }
+
+    .manage-panel h2 { color: var(--theme-primary-dark); font-size: 1.05rem; font-weight: 800; }
+
+    @media (max-width: 760px) {
+        .facebook-guides-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+        .facebook-shell { margin-top: 1rem; gap: 0.8rem; }
+        .facebook-header { min-height: 125px; padding: 1.3rem; border-radius: 14px; }
+        .facebook-mark { width: 3.2rem; height: 3.2rem; border-radius: 1rem; font-size: 2.45rem; }
+        .facebook-header::after { right: 1.5rem; }
+        .facebook-score-grid { gap: 0.65rem; }
+        .facebook-score-card { padding: 0.85rem; }
+        .facebook-score-card strong { font-size: 1.65rem; }
+        .score-label { font-size: 0.63rem; }
+        .facebook-score-card small { font-size: 0.72rem; }
+        .task-panel { padding: 1rem; border-radius: 13px; }
+        .panel-heading { align-items: flex-start; }
+        .task-matrix { grid-template-columns: 1fr; }
+        .manage-panel { align-items: flex-start; flex-direction: column; }
+        .manage-panel .btn { width: 100%; text-align: center; }
+        .verify-row { align-items: stretch; flex-direction: column; }
+        .verify-row .btn-primary { width: 100%; }
     }
 {% endblock %}
 
 {% block content %}
     <div class="container facebook-shell">
         <section class="facebook-header">
-            <h1>Facebook Follow Tasks</h1>
-            <p>Follow assigned pages, upload proof, and build score.</p>
+            <div>
+                <span class="facebook-kicker">COMMUNITY TASKS</span>
+                <h1>Facebook Follow Tasks</h1>
+                <p>Follow assigned pages, upload proof, and build score.</p>
+            </div>
+            <span class="facebook-mark" aria-hidden="true">f</span>
         </section>
 
-        <section class="task-panel">
-            <p class="status-pill">Your follow score: {{ facebook_profile.follow_score|default:0 }}</p>
-            <p class="status-pill">Verified by others: {{ facebook_profile.total_verified|default:0 }}</p>
+        <section class="facebook-score-grid" aria-label="Facebook follow scores">
+            <article class="facebook-score-card">
+                <span class="score-label">YOUR FOLLOW SCORE</span>
+                <strong>{{ facebook_profile.follow_score|default:0 }}</strong>
+                <small>Points earned by following pages</small>
+            </article>
+            <article class="facebook-score-card">
+                <span class="score-label">VERIFIED BY OTHERS</span>
+                <strong>{{ facebook_profile.total_verified|default:0 }}</strong>
+                <small>Follow tasks confirmed by the community</small>
+            </article>
         </section>
 
-        <section class="task-panel">
+        <section class="task-panel verify-panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="panel-kicker">SCREENSHOT CHECK</span>
+                    <h2>Verify your follows</h2>
+                    <p class="panel-description">Choose a screenshot that clearly shows the Facebook page as followed.</p>
+                </div>
+                <span class="panel-icon" aria-hidden="true">✓</span>
+            </div>
             {% if facebook_last_scan_matched > 0 %}
                 <p class="status-pill">This scan matched {{ facebook_last_scan_matched }} Facebook follow task(s).</p>
             {% endif %}
-            <h2>Verify Follow Screenshot</h2>
             {% if facebook_verify_error %}
                 <div class="verify-error">{{ facebook_verify_error }}</div>
             {% endif %}
             {% if show_filter_guide %}
-                <div style="margin-top:0.6rem;display:flex;justify-content:center;">
-                    <div style="width:min(560px, 100%);height:340px;overflow-y:auto;overflow-x:hidden;border:1px solid #d4e3ff;border-radius:8px;background:#fff;">
+                <div class="filter-guide">
+                    <div class="filter-guide-frame">
                         {% load static %}
-                        <img src="{% static 'subscribers/images/corrcet_way.jpg' %}" alt="Correct filter guide" style="display:block;width:100%;height:auto;">
+                        <img src="{% static 'subscribers/images/corrcet_way.jpg' %}" alt="Example showing the correct Facebook follow filter" loading="lazy">
                     </div>
                 </div>
             {% endif %}
-            <form method="post" action="{% url 'subscribers:make_facebook_verify_from_image' %}" enctype="multipart/form-data">
+            <form method="post" action="{% url 'subscribers:make_facebook_verify_from_image' %}" enctype="multipart/form-data" class="verify-form">
                 {% csrf_token %}
                 <div class="verify-row">
-                    <input type="file" name="verification_image" accept="image/*" required>
+                    <label class="verify-file-label">
+                        <span>Screenshot image</span>
+                        <input type="file" name="verification_image" accept="image/*" required>
+                    </label>
                     <button type="submit" class="btn btn-primary">Make Verify</button>
                 </div>
             </form>
         </section>
 
-        <section class="task-panel">
-            <h2>Facebook Follow Guide</h2>
-            <div style="margin-top:0.8rem;">
+        <div class="facebook-guides-grid">
+            <section class="task-panel guide-panel">
+                <span class="panel-kicker">HOW TO FOLLOW</span>
+                <h2>Facebook Follow Guide</h2>
                 <video class="guide-video-portrait" controls preload="metadata">
                     <source src="{{ task_video_url_facebook }}">
                     Your browser does not support the video tag.
                 </video>
-            </div>
-        </section>
+            </section>
 
-        <section class="task-panel">
-            <h2>Facebook Verification Guide</h2>
-            <div style="margin-top:0.8rem;">
+            <section class="task-panel guide-panel">
+                <span class="panel-kicker">HOW TO VERIFY</span>
+                <h2>Facebook Verification Guide</h2>
                 <video class="guide-video-portrait" controls preload="metadata">
                     <source src="{{ task_video_url_facebook_verify }}">
                     Your browser does not support the video tag.
                 </video>
-            </div>
-        </section>
+            </section>
+        </div>
 
-        <section class="task-panel">
-            <h2>Your Facebook Follow Tasks</h2>
+        <section class="task-panel follow-task-panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="panel-kicker">YOUR ASSIGNED PAGES</span>
+                    <h2>Your Facebook Follow Tasks</h2>
+                </div>
+                <span class="task-count">{{ pending_rows|length }} tasks</span>
+            </div>
             {% if pending_rows %}
                 <div class="task-matrix">
                     {% for row in pending_rows %}
@@ -234,13 +451,16 @@
                     {% endfor %}
                 </div>
             {% else %}
-                <p>No Facebook follow tasks yet.</p>
+                <p class="facebook-empty-state">No Facebook follow tasks yet. New assigned pages will appear here.</p>
             {% endif %}
         </section>
 
-        <section class="task-panel">
-            <h2>Manage Setup</h2>
-            <div style="margin-top:0.4rem;">
+        <section class="task-panel manage-panel">
+            <div>
+                <h2>Facebook profile</h2>
+                <p class="panel-description">Update the page or profile link you want people to follow.</p>
+            </div>
+            <div>
                 <a href="{% url 'subscribers:facebook_tasks_manual_enter' %}" class="btn btn-secondary">Edit Facebook Link</a>
             </div>
         </section>
