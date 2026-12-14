@@ -19,9 +19,7 @@
             {% endif %}
             <a href="{% url 'subscribers:enter_watch_tasks' %}" class="btn btn-secondary">Watch Tasks</a>
             <a href="{% url 'subscribers:facebook_tasks_manual' %}" class="btn btn-facebook">Grow Followers</a>
-            <a href="{% url 'subscribers:tiktok_discovery' %}" class="btn btn-tiktok">TikTok Creators</a>
             <a href="{% url 'subscribers:tiktok_follow_tasks' %}" class="btn btn-tiktok-follow">TikTok Followers</a>
-            <a href="{% url 'subscribers:community_circles' %}" class="btn btn-secondary">Community Circles</a>
         {% else %}
             <a href="{% url 'subscribers:login' %}" class="btn btn-primary">Login To Start</a>
             <a href="{% url 'subscribers:login' %}" class="btn btn-secondary">Explore Tasks</a>
