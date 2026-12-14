@@ -124,6 +124,11 @@
             color: #111;
         }
 
+        .mobile-helper-toggle,
+        .mobile-helper-menu {
+            display: none;
+        }
+
         /* Messages */
         .messages {
             padding: 1rem 2rem;
@@ -314,17 +319,141 @@
             }
         }
 
+        @media (max-width: 760px) {
+            nav {
+                position: sticky;
+                top: 0;
+                flex-wrap: wrap;
+                gap: 0.6rem;
+                padding: 0.65rem 0.9rem;
+            }
+
+            main {
+                padding-top: 0;
+            }
+
+            nav ul.nav-links-authenticated {
+                display: none;
+            }
+
+            .mobile-helper-toggle {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.45rem;
+                margin-left: auto;
+                padding: 0.55rem 0.8rem;
+                border: 1px solid #d8dce3;
+                border-radius: 10px;
+                color: #202632;
+                background: #fff;
+                font: inherit;
+                font-size: 0.9rem;
+                font-weight: 750;
+                cursor: pointer;
+            }
+
+            .mobile-helper-toggle:hover,
+            .mobile-helper-toggle[aria-expanded="true"] {
+                border-color: #1877f2;
+                color: #125bb5;
+                background: #f3f8ff;
+            }
+
+            .mobile-helper-menu {
+                flex: 0 0 100%;
+                width: 100%;
+                gap: 0.5rem;
+                padding: 0.2rem 0 0.35rem;
+            }
+
+            .mobile-helper-menu.open {
+                display: grid;
+            }
+
+            .mobile-helper-link {
+                display: flex;
+                align-items: center;
+                gap: 0.7rem;
+                min-height: 48px;
+                padding: 0.55rem 0.75rem;
+                border: 1px solid #e4e7eb;
+                border-radius: 10px;
+                color: #202632;
+                background: #fff;
+                text-decoration: none;
+                font-weight: 750;
+            }
+
+            .mobile-helper-link:hover {
+                color: #202632;
+                background: #f7f8fa;
+            }
+
+            .mobile-helper-icon {
+                display: grid;
+                width: 30px;
+                height: 30px;
+                flex: 0 0 auto;
+                place-items: center;
+                border-radius: 8px;
+                font-size: 0.88rem;
+                font-weight: 900;
+            }
+
+            .mobile-helper-link--tiktok .mobile-helper-icon {
+                color: #fff;
+                background: #101010;
+            }
+
+            .mobile-helper-link--facebook .mobile-helper-icon {
+                color: #fff;
+                background: #1877f2;
+            }
+
+            .mobile-helper-link--youtube .mobile-helper-icon {
+                color: #fff;
+                background: #e62117;
+            }
+
+            .mobile-helper-link:focus-visible,
+            .mobile-helper-toggle:focus-visible {
+                outline: 3px solid #8ab8ff;
+                outline-offset: 2px;
+            }
+        }
+
         {% block extra_css %} {% endblock %}
     </style>
     {% block extra_head %}{% endblock %}
 </head>
 <body>
     <nav>
-<a href="{% url 'subscribers:home' %}" class="logo">
+        <a href="{% url 'subscribers:home' %}" class="logo">
                 <span class="logo-red">ARKO</span>
             <span class="logo-blue">BOOST</span>
         </a>
-        <ul>
+        {% if user.is_authenticated %}
+            <button type="button" class="mobile-helper-toggle" id="mobileHelperToggle" aria-expanded="false" aria-controls="mobileHelperMenu">
+                <span aria-hidden="true">☰</span>
+                <span>Creator Helpers</span>
+            </button>
+            <div class="mobile-helper-menu" id="mobileHelperMenu" aria-label="Creator helper pages">
+                <a class="mobile-helper-link mobile-helper-link--tiktok" href="{% url 'subscribers:tiktok_discovery' %}">
+                    <span class="mobile-helper-icon" aria-hidden="true">♪</span>
+                    <span>TikTok Creator Helper</span>
+                </a>
+                <a class="mobile-helper-link mobile-helper-link--facebook" href="{% url 'subscribers:facebook_tasks_manual' %}">
+                    <span class="mobile-helper-icon" aria-hidden="true">f</span>
+                    <span>Facebook Creator Helper</span>
+                </a>
+                <a class="mobile-helper-link mobile-helper-link--youtube" href="{% url 'subscribers:youtube_tasks_manual' %}">
+                    <span class="mobile-helper-icon" aria-hidden="true">▶</span>
+                    <span>YouTube Creator Helper</span>
+                </a>
+            </div>
+        {% endif %}
+        <ul class="nav-links{% if user.is_authenticated %} nav-links-authenticated{% endif %}">
             {% if user.is_authenticated %}
                 <li><a href="{% url 'subscribers:community_circles' %}">Community Circles</a></li>
                 <li><a href="{% url 'subscribers:tiktok_discovery' %}">TikTok Creators</a></li>
@@ -391,6 +520,38 @@
         })();
     </script>
     {% endif %}
+    <script>
+        (function () {
+            const toggle = document.getElementById("mobileHelperToggle");
+            const menu = document.getElementById("mobileHelperMenu");
+            if (!toggle || !menu) return;
+
+            function setOpen(isOpen) {
+                menu.classList.toggle("open", isOpen);
+                toggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+            }
+
+            toggle.addEventListener("click", function () {
+                setOpen(toggle.getAttribute("aria-expanded") !== "true");
+            });
+
+            menu.querySelectorAll("a").forEach(function (link) {
+                link.addEventListener("click", function () { setOpen(false); });
+            });
+
+            document.addEventListener("click", function (event) {
+                if (!menu.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+            });
+
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape") setOpen(false);
+            });
+
+            window.addEventListener("resize", function () {
+                if (window.matchMedia("(min-width: 761px)").matches) setOpen(false);
+            });
+        })();
+    </script>
 </body>
 </html>
 
