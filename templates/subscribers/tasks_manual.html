@@ -3,6 +3,10 @@
 
 {% block title %}My YouTube Tasks To Do - Arkoboost{% endblock %}
 
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'subscribers/css/growth_promotion_ad.css' %}">
+{% endblock %}
+
 {% block extra_css %}
         .tasks-shell {
             --theme-primary: #d80c0c;
@@ -394,6 +398,7 @@
                 <a href="{% url 'subscribers:profile' %}" class="btn btn-secondary">Go to Profile</a>
             </div>
         </section>
+        {% include 'subscribers/partials/growth_promotion_ad.html' with promotion_slug='youtube' promotion_theme='youtube' promotion_platform='YouTube' promotion_metric='subscribers' promotion_headline='Grow your YouTube subscribers' %}
     </div>
     <script>
         (function () {

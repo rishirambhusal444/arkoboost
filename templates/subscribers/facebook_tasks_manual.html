@@ -1,6 +1,11 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Facebook Follow Tasks - Arkoboost{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'subscribers/css/growth_promotion_ad.css' %}">
+{% endblock %}
 
 {% block extra_css %}
     .facebook-shell {
@@ -464,6 +469,7 @@
                 <a href="{% url 'subscribers:facebook_tasks_manual_enter' %}" class="btn btn-secondary">Edit Facebook Link</a>
             </div>
         </section>
+        {% include 'subscribers/partials/growth_promotion_ad.html' with promotion_slug='facebook' promotion_theme='facebook' promotion_platform='Facebook' promotion_metric='followers' promotion_headline='Grow your Facebook followers' %}
     </div>
 
     <script>

@@ -1,0 +1,28 @@
+<section class="growth-promotion growth-promotion--{{ promotion_theme }}" aria-labelledby="{{ promotion_slug }}-promotion-title">
+    <div class="growth-promotion__head">
+        <div>
+            <span class="growth-promotion__kicker">{{ promotion_platform }} promotion packages</span>
+            <h2 id="{{ promotion_slug }}-promotion-title">{{ promotion_headline }}</h2>
+            <p class="growth-promotion__intro">Paid {{ promotion_metric }} packages, shown separately from community tasks. Prices are in Rs.</p>
+        </div>
+        <a class="growth-promotion__jump" href="#{{ promotion_slug }}-promotion-packages">View packages</a>
+    </div>
+    <div class="growth-promotion__grid" id="{{ promotion_slug }}-promotion-packages">
+        <article class="growth-promotion__package">
+            <span>Package 01</span>
+            <strong>1K {{ promotion_metric|capfirst }}</strong>
+            <div class="growth-promotion__price">Rs. 399</div>
+        </article>
+        <article class="growth-promotion__package growth-promotion__package--featured">
+            <span>Package 02</span>
+            <strong>5K {{ promotion_metric|capfirst }}</strong>
+            <div class="growth-promotion__price">Rs. 1,799</div>
+        </article>
+        <article class="growth-promotion__package">
+            <span>Package 03</span>
+            <strong>10K {{ promotion_metric|capfirst }}</strong>
+            <div class="growth-promotion__price">Rs. 3,499</div>
+        </article>
+    </div>
+    <p class="growth-promotion__note">For order availability and details, contact the Arkoboost site admin.</p>
+</section>
