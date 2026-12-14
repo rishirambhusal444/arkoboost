@@ -46,7 +46,22 @@
     .tiktok-verify-success { margin: .75rem 0; padding: .7rem .85rem; border: 1px solid #bde89c; border-radius: 9px; color: #29421b; background: #effbe5; }
     .tiktok-scan-account-list { display: grid; gap: .35rem; margin: .55rem 0 0; padding-left: 1.15rem; color: #365427; font-size: .88rem; }
     .tiktok-task-footnote { margin: .9rem 0 0; color: #72776e; font-size: .82rem; line-height: 1.5; }
+    .tiktok-promo { position: relative; overflow: hidden; padding: clamp(1.15rem, 3vw, 1.7rem); border: 1px solid #202320; border-radius: 18px; color: #fff; background: radial-gradient(circle at 92% 8%, rgba(202,250,171,.18), transparent 26%), #090a09; box-shadow: 0 14px 30px rgba(0,0,0,.13); }
+    .tiktok-promo-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.15rem; }
+    .tiktok-promo-kicker { color: #cafaab; font-size: .7rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+    .tiktok-promo h2 { margin: .35rem 0; color: #fff; font-size: clamp(1.35rem, 3vw, 1.8rem); }
+    .tiktok-promo-intro { margin: 0; color: #d2d5d1; font-size: .9rem; line-height: 1.5; }
+    .tiktok-promo-jump { flex: 0 0 auto; padding: .6rem .8rem; border: 1px solid #cafaab; border-radius: 9px; color: #090a09; background: #cafaab; font-size: .82rem; font-weight: 900; text-decoration: none; }
+    .tiktok-promo-jump:hover { color: #cafaab; background: #090a09; }
+    .tiktok-promo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: .75rem; }
+    .tiktok-promo-package { display: grid; align-content: start; gap: .3rem; min-height: 132px; padding: 1rem; border: 1px solid #dce2d8; border-radius: 13px; color: #101210; background: #fff; }
+    .tiktok-promo-package--featured { border-color: #cafaab; background: linear-gradient(150deg, #fff 35%, #effbe5); }
+    .tiktok-promo-package span { color: #687064; font-size: .75rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+    .tiktok-promo-package strong { font-size: 1.35rem; line-height: 1.2; }
+    .tiktok-promo-price { color: #111; font-size: 1.75rem; font-weight: 950; }
+    .tiktok-promo-note { margin: .9rem 0 0; color: #c7cbc5; font-size: .8rem; line-height: 1.5; }
     @media (max-width: 620px) { .tiktok-task-shell { padding: 0 .8rem 1.5rem; } .tiktok-task-hero { align-items: flex-start; } .tiktok-task-hero-mark { width: 3.3rem; height: 3.3rem; border-radius: 1rem; font-size: 1.9rem; } .tiktok-task-score-grid { gap: .65rem; } .tiktok-task-score { padding: .85rem; } .tiktok-task-heading { align-items: flex-start; } }
+    @media (max-width: 520px) { .tiktok-promo-head { flex-direction: column; } .tiktok-promo-jump { align-self: flex-start; } .tiktok-promo-package { min-height: 0; } }
 {% endblock %}
 
 {% block content %}
@@ -114,6 +129,35 @@
         </form>
         <div class="tiktok-task-empty" id="tiktokVerifyEmpty"{% if unverified_count %} hidden{% endif %}>Follow an assigned creator first. After marking a follow, upload your TikTok Following screenshot here.</div>
         <p class="tiktok-task-footnote">Verification checks the assigned username together with its nearby display name and “Following” or “Friends” label. The scan record keeps that matched information; the screenshot is used for OCR and is not kept as a profile image.</p>
+    </section>
+
+    <section class="tiktok-promo" aria-labelledby="tiktok-promo-title">
+        <div class="tiktok-promo-head">
+            <div>
+                <span class="tiktok-promo-kicker">TikTok promotion packages</span>
+                <h2 id="tiktok-promo-title">Grow your TikTok following</h2>
+                <p class="tiktok-promo-intro">Paid follower packages, shown separately from community follow tasks. Prices are in Rs.</p>
+            </div>
+            <a class="tiktok-promo-jump" href="#tiktok-follower-packages">View packages</a>
+        </div>
+        <div class="tiktok-promo-grid" id="tiktok-follower-packages">
+            <article class="tiktok-promo-package">
+                <span>Package 01</span>
+                <strong>1K Followers</strong>
+                <div class="tiktok-promo-price">Rs. 399</div>
+            </article>
+            <article class="tiktok-promo-package tiktok-promo-package--featured">
+                <span>Package 02</span>
+                <strong>5K Followers</strong>
+                <div class="tiktok-promo-price">Rs. 1,799</div>
+            </article>
+            <article class="tiktok-promo-package">
+                <span>Package 03</span>
+                <strong>10K Followers</strong>
+                <div class="tiktok-promo-price">Rs. 3,499</div>
+            </article>
+        </div>
+        <p class="tiktok-promo-note">For order availability and details, contact the Arkoboost site admin.</p>
     </section>
 </div>
 <script>
