@@ -115,6 +115,7 @@ TIKTOK_PENDING_STATUSES = (
     TikTokFollowTaskAssign.STATUS_UNVERIFIED,
 )
 TIKTOK_HANDLE_REGEX = re.compile(r"@([a-z0-9._]{2,24})", re.IGNORECASE)
+TIKTOK_RELATIONSHIP_REGEX = re.compile(r"\b(following|friends)\b", re.IGNORECASE)
 
 
 def _admin_video_urls() -> dict:
@@ -4198,6 +4199,9 @@ def _normalize_tiktok_profile_url(value: str) -> str:
     raw_value = (value or "").strip()
     if not raw_value:
         return ""
+    handle_only = re.fullmatch(r"@?([a-z0-9._]{2,24})", raw_value, re.IGNORECASE)
+    if handle_only:
+        return f"https://www.tiktok.com/@{handle_only.group(1)}"
     if not re.match(r"^https?://", raw_value, re.IGNORECASE):
         raw_value = f"https://{raw_value}"
     try:
@@ -4214,6 +4218,9 @@ def _normalize_tiktok_profile_url(value: str) -> str:
 
 
 def _tiktok_handle_from_profile(profile: TikTokCreatorProfile) -> str:
+    stored_handle = (getattr(profile, "handle", "") or "").strip().lstrip("@").lower()
+    if re.fullmatch(r"[a-z0-9._]{2,24}", stored_handle):
+        return stored_handle
     normalized_url = _normalize_tiktok_profile_url(profile.profile_url)
     match = re.search(r"/@([a-z0-9._]{2,24})$", normalized_url, re.IGNORECASE)
     return match.group(1).lower() if match else ""
@@ -4221,6 +4228,54 @@ def _tiktok_handle_from_profile(profile: TikTokCreatorProfile) -> str:
 
 def _extract_tiktok_handles_from_text(raw_text: str) -> set[str]:
     return {match.group(1).strip().lower() for match in TIKTOK_HANDLE_REGEX.finditer(raw_text or "")}
+
+
+def _tiktok_username_visible(raw_text: str, expected_handle: str) -> bool:
+    if not expected_handle:
+        return False
+    pattern = re.compile(
+        rf"(?<![a-z0-9._])@?{re.escape(expected_handle)}(?![a-z0-9._])",
+        re.IGNORECASE,
+    )
+    return bool(pattern.search(raw_text or ""))
+
+
+def _tiktok_ocr_account_details(raw_text: str, expected_handle: str) -> dict | None:
+    if not expected_handle:
+        return None
+    handle_pattern = re.compile(
+        rf"(?<![a-z0-9._])@?{re.escape(expected_handle)}(?![a-z0-9._])",
+        re.IGNORECASE,
+    )
+    lines = [re.sub(r"\s+", " ", line).strip() for line in (raw_text or "").splitlines() if line.strip()]
+    ignored_names = {"following", "friends", "followers", "suggested", "profile", "videos", "latest", "popular", "oldest"}
+
+    for index, line in enumerate(lines):
+        if not handle_pattern.search(line):
+            continue
+        nearby = lines[max(0, index - 1):min(len(lines), index + 2)]
+        relationships = []
+        for nearby_index, nearby_line in enumerate(nearby, start=max(0, index - 1)):
+            match = TIKTOK_RELATIONSHIP_REGEX.search(nearby_line)
+            if match:
+                relationships.append((abs(nearby_index - index), match.group(1).title()))
+        if not relationships:
+            continue
+
+        display_name = ""
+        name_lines = ([lines[index - 1]] if index > 0 else []) + [line]
+        for name_line in name_lines:
+            candidate = handle_pattern.sub(" ", name_line)
+            candidate = TIKTOK_RELATIONSHIP_REGEX.sub(" ", candidate)
+            candidate = re.sub(r"[|:,-]+", " ", candidate)
+            candidate = re.sub(r"\s+", " ", candidate).strip()
+            if candidate and candidate.lower() not in ignored_names and any(char.isalpha() for char in candidate):
+                display_name = candidate[:120]
+                break
+        if display_name:
+            relationship = sorted(relationships, key=lambda item: item[0])[0][1]
+            return {"display_name": display_name, "relationship": relationship}
+    return None
 
 
 def _release_stale_tiktok_follow_tasks(now) -> int:
@@ -4323,13 +4378,14 @@ def _assign_manual_tiktok_follow_tasks(user, tiktok_profile: TikTokCreatorProfil
 @require_GET
 def tiktok_discovery(request):
     creator_profile = TikTokCreatorProfile.objects.filter(user=request.user).first()
+    creator_handle = _tiktok_handle_from_profile(creator_profile) if creator_profile else ""
     recommendations = TikTokCreatorRecommendation.objects.filter(
         Q(status=TikTokCreatorRecommendation.STATUS_APPROVED) | Q(author=request.user)
     ).select_related("author")[:60]
     return render(
         request,
         "subscribers/tiktok_discovery.html",
-        {"creator_profile": creator_profile, "recommendations": recommendations},
+        {"creator_profile": creator_profile, "creator_handle": creator_handle, "recommendations": recommendations},
     )
 
 
@@ -4343,18 +4399,20 @@ def tiktok_profile(request):
 @login_required
 @require_POST
 def save_tiktok_profile(request):
-    display_name = request.POST.get("display_name", "").strip()
     raw_profile_url = request.POST.get("profile_url", "").strip()
     profile_url = _normalize_tiktok_profile_url(raw_profile_url)
-    bio = request.POST.get("bio", "").strip()
-    if len(display_name) > 120 or len(raw_profile_url) > 500 or len(bio) > 800:
-        messages.error(request, "Please shorten the profile details and try again.")
+    handle_match = re.search(r"/@([a-z0-9._]{2,24})$", profile_url, re.IGNORECASE)
+    handle = handle_match.group(1).lower() if handle_match else ""
+    if len(raw_profile_url) > 500:
+        messages.error(request, "Please shorten the TikTok username or profile link and try again.")
     elif not profile_url:
-        messages.error(request, "Enter a valid TikTok profile link, such as https://www.tiktok.com/@yourname.")
+        messages.error(request, "Enter a TikTok username or profile link, such as @yourname.")
+    elif TikTokCreatorProfile.objects.filter(handle__iexact=handle).exclude(user=request.user).exists():
+        messages.error(request, "That TikTok username is already registered to another account.")
     else:
         TikTokCreatorProfile.objects.update_or_create(
             user=request.user,
-            defaults={"display_name": display_name, "profile_url": profile_url, "bio": bio},
+            defaults={"profile_url": profile_url, "handle": handle},
         )
         messages.success(request, "Your TikTok profile link was saved.")
         if request.POST.get("next") == "followers":
@@ -4404,6 +4462,7 @@ def tiktok_follow_tasks(request):
             "unverified_target_ids": unverified_target_ids,
             "tiktok_verify_error": request.session.pop("tiktok_verify_error", ""),
             "tiktok_last_scan_matched": int(request.session.pop("tiktok_last_scan_matched", 0) or 0),
+            "tiktok_last_scan_accounts": request.session.pop("tiktok_last_scan_accounts", []),
             "unverified_count": len(unverified_target_ids),
         },
     )
@@ -4453,6 +4512,12 @@ def manual_tiktok_follow_task_assign(request):
 @login_required
 @require_POST
 def make_tiktok_verify_from_image(request):
+    tiktok_profile = TikTokCreatorProfile.objects.filter(user=request.user).first()
+    own_handle = _tiktok_handle_from_profile(tiktok_profile) if tiktok_profile else ""
+    if not own_handle:
+        messages.info(request, "Add your TikTok username before verifying follows.")
+        return redirect("subscribers:tiktok_profile")
+
     uploaded_file = request.FILES.get("verification_image")
     if not uploaded_file:
         request.session["tiktok_verify_error"] = "Choose a screenshot to start verification."
@@ -4468,6 +4533,16 @@ def make_tiktok_verify_from_image(request):
 
     extracted_text = _extract_text_from_uploaded_image(uploaded_file)
     scan_result = _create_ocr_scan_result(request.user, OCRScanResult.PLATFORM_TIKTOK, extracted_text)
+    if not _tiktok_username_visible(extracted_text, own_handle):
+        scan_result.scan_status = OCRScanResult.STATUS_REJECTED
+        scan_result.save(update_fields=["scan_status"])
+        request.session["tiktok_verify_error"] = f"Screenshot must show your TikTok username (@{own_handle}) at the top of the Following list."
+        return redirect("subscribers:tiktok_follow_tasks")
+
+    extracted_handles = _extract_tiktok_handles_from_text(extracted_text)
+    extracted_handles.add(own_handle)
+    scan_result.extracted_handles = sorted(f"@{handle}" for handle in extracted_handles)
+    scan_result.save(update_fields=["extracted_handles"])
     lowered_text = re.sub(r"[^a-z0-9]+", " ", (extracted_text or "").lower())
     if "following" not in lowered_text.split():
         scan_result.scan_status = OCRScanResult.STATUS_REJECTED
@@ -4475,29 +4550,25 @@ def make_tiktok_verify_from_image(request):
         request.session["tiktok_verify_error"] = "Screenshot must clearly show your TikTok Following list."
         return redirect("subscribers:tiktok_follow_tasks")
 
-    extracted_handles = _extract_tiktok_handles_from_text(extracted_text)
-    normalized_ocr_text = (extracted_text or "").lower()
     matched_rows = []
+    matched_details_by_task_id = {}
     for row in pending_assignments:
         expected_handle = _tiktok_handle_from_profile(row.target_profile)
-        exact_handle_pattern = re.compile(
-            rf"(?<![a-z0-9._])@?{re.escape(expected_handle)}(?![a-z0-9._])",
-            re.IGNORECASE,
-        ) if expected_handle else None
-        if expected_handle and exact_handle_pattern.search(normalized_ocr_text):
+        account_details = _tiktok_ocr_account_details(extracted_text, expected_handle)
+        if account_details:
             matched_rows.append(row)
+            matched_details_by_task_id[row.id] = account_details
             extracted_handles.add(expected_handle)
 
     if not matched_rows:
         scan_result.scan_status = OCRScanResult.STATUS_NO_MATCH
         scan_result.save(update_fields=["scan_status"])
-        request.session["tiktok_verify_error"] = "No assigned TikTok handles were detected. Show the followed usernames clearly and upload again."
+        request.session["tiktok_verify_error"] = "Show an assigned username, its display name, and its Following or Friends label together in the screenshot, then upload again."
         return redirect("subscribers:tiktok_follow_tasks")
 
-    tiktok_profile, _ = TikTokCreatorProfile.objects.get_or_create(user=request.user)
     verified_count = 0
     target_increments = {}
-    verified_handles = set()
+    verified_accounts = []
     with transaction.atomic():
         locked_rows = TikTokFollowTaskAssign.objects.select_for_update().filter(
             id__in=[row.id for row in matched_rows],
@@ -4511,19 +4582,24 @@ def make_tiktok_verify_from_image(request):
             target_increments[row.target_profile_id] = target_increments.get(row.target_profile_id, 0) + 1
             handle = _tiktok_handle_from_profile(row.target_profile)
             if handle:
-                verified_handles.add(f"@{handle}")
+                account_details = matched_details_by_task_id.get(row.id, {})
+                verified_accounts.append({
+                    "handle": f"@{handle}",
+                    "display_name": account_details.get("display_name", ""),
+                    "relationship": account_details.get("relationship", ""),
+                })
 
         TikTokCreatorProfile.objects.filter(id=tiktok_profile.id).update(follow_score=F("follow_score") + verified_count)
         for target_id, increment in target_increments.items():
             TikTokCreatorProfile.objects.filter(id=target_id).update(total_verified=F("total_verified") + increment)
 
-    matched_handles = sorted(verified_handles)
     scan_result.extracted_handles = sorted(f"@{handle}" for handle in extracted_handles)
-    scan_result.matched_targets = matched_handles
+    scan_result.matched_targets = sorted(verified_accounts, key=lambda account: account["handle"])
     scan_result.scan_status = OCRScanResult.STATUS_ACCEPTED if verified_count else OCRScanResult.STATUS_NO_MATCH
     scan_result.verified_count = verified_count
     scan_result.save(update_fields=["extracted_handles", "matched_targets", "scan_status", "verified_count"])
     request.session["tiktok_last_scan_matched"] = verified_count
+    request.session["tiktok_last_scan_accounts"] = verified_accounts
     messages.success(request, f"TikTok verification complete. Follows verified: {verified_count}.")
     return redirect("subscribers:tiktok_follow_tasks")
 

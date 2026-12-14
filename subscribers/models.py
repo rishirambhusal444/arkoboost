@@ -269,6 +269,7 @@ class TikTokCreatorProfile(models.Model):
     )
     display_name = models.CharField(max_length=120, blank=True)
     profile_url = models.URLField(max_length=500, blank=True)
+    handle = models.CharField(max_length=24, blank=True, default="", db_index=True)
     bio = models.TextField(max_length=800, blank=True)
     follow_score = models.PositiveIntegerField(default=0)
     total_verified = models.PositiveIntegerField(default=0)
@@ -287,7 +288,7 @@ class TikTokCreatorProfile(models.Model):
         ]
 
     def __str__(self):
-        return self.display_name or self.profile_url or self.user.username
+        return f"@{self.handle}" if self.handle else (self.profile_url or self.user.username)
 
 
 class TikTokCreatorRecommendation(models.Model):

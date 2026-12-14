@@ -44,6 +44,7 @@
     .tiktok-verify-progress.is-visible { display: block; }
     .tiktok-verify-error { margin: .75rem 0; padding: .7rem .85rem; border: 1px solid #f0c4c4; border-radius: 9px; color: #9b2222; background: #fff1f1; }
     .tiktok-verify-success { margin: .75rem 0; padding: .7rem .85rem; border: 1px solid #bde89c; border-radius: 9px; color: #29421b; background: #effbe5; }
+    .tiktok-scan-account-list { display: grid; gap: .35rem; margin: .55rem 0 0; padding-left: 1.15rem; color: #365427; font-size: .88rem; }
     .tiktok-task-footnote { margin: .9rem 0 0; color: #72776e; font-size: .82rem; line-height: 1.5; }
     @media (max-width: 620px) { .tiktok-task-shell { padding: 0 .8rem 1.5rem; } .tiktok-task-hero { align-items: flex-start; } .tiktok-task-hero-mark { width: 3.3rem; height: 3.3rem; border-radius: 1rem; font-size: 1.9rem; } .tiktok-task-score-grid { gap: .65rem; } .tiktok-task-score { padding: .85rem; } .tiktok-task-heading { align-items: flex-start; } }
 {% endblock %}
@@ -75,7 +76,7 @@
                 {% for row in pending_rows %}
                     <article class="tiktok-task-card">
                         <div class="tiktok-task-card-top">
-                            <div><h3>{{ row.target_profile.display_name|default:row.target_profile.user.username }}</h3><span class="tiktok-task-handle">@{{ row.tiktok_handle }}</span></div>
+                            <div><h3>@{{ row.tiktok_handle }}</h3><span class="tiktok-task-handle">{{ row.target_profile.profile_url }}</span></div>
                             <span class="tiktok-task-status{% if row.target_profile.id in unverified_target_ids %} is-unverified{% endif %}" data-task-status>{{ row.get_followed_status_display }}</span>
                         </div>
                         <form class="tiktok-task-follow-form" method="post" action="{% url 'subscribers:manual_tiktok_follow_task_assign' %}">
@@ -97,8 +98,13 @@
             <span class="tiktok-task-count tiktok-task-count--green" data-unverified-count="{{ unverified_count }}">{{ unverified_count }} unverified</span>
         </div>
         {% if tiktok_verify_error %}<div class="tiktok-verify-error" role="alert">{{ tiktok_verify_error }}</div>{% endif %}
-        {% if tiktok_last_scan_matched %}<div class="tiktok-verify-success" role="status">Last scan verified {{ tiktok_last_scan_matched }} follow{{ tiktok_last_scan_matched|pluralize }}.</div>{% endif %}
-        <p class="tiktok-verify-instructions" id="tiktokVerifyInstructions"{% if not unverified_count %} hidden{% endif %}>Open TikTok → Profile → Following. Make sure the screenshot clearly shows the word “Following” and the assigned usernames. Choose the screenshot below; it uploads automatically and is not saved as a photo in your profile.</p>
+        {% if tiktok_last_scan_matched %}
+            <div class="tiktok-verify-success" role="status">
+                Last scan verified {{ tiktok_last_scan_matched }} follow{{ tiktok_last_scan_matched|pluralize }}.
+                {% if tiktok_last_scan_accounts %}<ul class="tiktok-scan-account-list">{% for account in tiktok_last_scan_accounts %}<li><strong>{{ account.display_name }}</strong> · {{ account.handle }} · {{ account.relationship }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+        {% endif %}
+        <p class="tiktok-verify-instructions" id="tiktokVerifyInstructions"{% if not unverified_count %} hidden{% endif %}>Open TikTok → Profile → Following. Include your own username at the top. Each assigned account must show its display name, username, and “Following” or “Friends” label in the same row. Choose the screenshot below; it uploads automatically and is not saved as a photo in your profile.</p>
         <form class="tiktok-verify-form" id="tiktokVerifyForm" method="post" action="{% url 'subscribers:make_tiktok_verify_from_image' %}" enctype="multipart/form-data"{% if not unverified_count %} hidden{% endif %}>
             {% csrf_token %}
             <label class="tiktok-verify-input">Select Following-list screenshot
@@ -107,7 +113,7 @@
             <div class="tiktok-verify-progress" aria-live="polite">Scanning screenshot… please keep this page open.</div>
         </form>
         <div class="tiktok-task-empty" id="tiktokVerifyEmpty"{% if unverified_count %} hidden{% endif %}>Follow an assigned creator first. After marking a follow, upload your TikTok Following screenshot here.</div>
-        <p class="tiktok-task-footnote">Verification uses OCR text matching. Only the recognized text and matched TikTok handles are recorded; the uploaded screenshot is used for scanning and is not kept as a profile image.</p>
+        <p class="tiktok-task-footnote">Verification checks the assigned username together with its nearby display name and “Following” or “Friends” label. The scan record keeps that matched information; the screenshot is used for OCR and is not kept as a profile image.</p>
     </section>
 </div>
 <script>

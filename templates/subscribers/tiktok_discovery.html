@@ -64,9 +64,9 @@
         <div>
             <h2>Your TikTok profile</h2>
             {% if creator_profile and creator_profile.profile_url %}
-                <p>{{ creator_profile.display_name|default:user.username }} · {{ creator_profile.profile_url }}</p>
+                <p>@{{ creator_handle }} · {{ creator_profile.profile_url }}</p>
             {% else %}
-                <p>Add your TikTok profile link so community members can find your creator page.</p>
+                <p>Add your TikTok username or profile link so community members can find your account.</p>
             {% endif %}
         </div>
         <div style="display:flex;align-items:center;gap:.65rem;flex-wrap:wrap">

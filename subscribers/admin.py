@@ -84,18 +84,19 @@ class CircleCommentAdmin(admin.ModelAdmin):
 
 @admin.register(TikTokCreatorProfile)
 class TikTokCreatorProfileAdmin(admin.ModelAdmin):
-    list_display = ("display_name", "user", "follow_score", "total_verified", "active_status_for_follow", "updated_at")
+    list_display = ("user", "handle", "profile_url", "follow_score", "total_verified", "active_status_for_follow", "updated_at")
     list_editable = ("follow_score",)
-    search_fields = ("display_name", "user__username", "profile_url", "bio")
+    search_fields = ("user__username", "handle", "profile_url")
     list_filter = ("active_status_for_follow",)
     readonly_fields = ("created_at", "updated_at")
+    exclude = ("display_name", "bio")
 
 
 @admin.register(TikTokFollowTaskAssign)
 class TikTokFollowTaskAssignAdmin(admin.ModelAdmin):
     list_display = ("user", "target_profile", "followed_status", "active_status", "updated_at")
     list_filter = ("followed_status", "active_status", "updated_at")
-    search_fields = ("user__username", "target_profile__display_name", "target_profile__profile_url")
+    search_fields = ("user__username", "target_profile__profile_url")
     readonly_fields = ("created_at", "updated_at", "clicked_follow_at")
 
 
