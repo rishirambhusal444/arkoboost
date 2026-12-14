@@ -4289,7 +4289,7 @@ def _release_stale_tiktok_follow_tasks(now) -> int:
     )
     with transaction.atomic():
         stale_rows = list(
-            TikTokFollowTaskAssign.objects.select_for_update()
+            TikTokFollowTaskAssign.objects.select_for_update(of=("self",))
             .filter(followed_status__in=TIKTOK_PENDING_STATUSES)
             .filter(stale_condition)
             .values_list("id", "target_profile_id")
@@ -4415,8 +4415,8 @@ def save_tiktok_profile(request):
             defaults={"profile_url": profile_url, "handle": handle},
         )
         messages.success(request, "Your TikTok profile link was saved.")
-        if request.POST.get("next") == "followers":
-            return redirect("subscribers:tiktok_follow_tasks")
+        if request.POST.get("next") == "profile":
+            return redirect(profile_url)
     return redirect("subscribers:tiktok_profile")
 
 

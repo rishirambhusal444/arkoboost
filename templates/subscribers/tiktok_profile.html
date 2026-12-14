@@ -39,10 +39,7 @@
                 <input id="tiktok-profile-url" type="text" name="profile_url" maxlength="500" value="{{ creator_profile.profile_url|default:'' }}" placeholder="@username or https://www.tiktok.com/@username" required>
             </label>
             <p class="tiktok-help">Enter your TikTok username (with or without @) or a public profile link. We save the username from it.</p>
-            <div class="tiktok-profile-actions">
-                <button class="tiktok-profile-submit" type="submit">Save profile</button>
-                <button class="tiktok-profile-submit tiktok-profile-submit--green" type="submit" name="next" value="followers">Save &amp; open TikTok follower tasks</button>
-            </div>
+            <button class="tiktok-profile-submit tiktok-profile-submit--green" type="submit" name="next" value="profile">Save &amp; open TikTok profile</button>
         </form>
     </section>
 </div>
