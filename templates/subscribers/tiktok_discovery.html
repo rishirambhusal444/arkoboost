@@ -17,6 +17,8 @@
     .tiktok-own-card h2 { margin: 0 0 .3rem; color: #111; font-size: 1rem; }
     .tiktok-own-card p { color: #666; font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
     .tiktok-text-link { color: #111; font-weight: 800; text-decoration-thickness: 1px; text-underline-offset: 3px; white-space: nowrap; }
+    .tiktok-follow-tasks-link { display: inline-block; padding: .58rem .78rem; border: 1px solid #111; border-radius: 9px; color: #d5ffb6; background: #080808; font-size: .84rem; font-weight: 850; text-decoration: none; white-space: nowrap; }
+    .tiktok-follow-tasks-link:hover { color: #080808; background: #d5ffb6; }
     .tiktok-panel { margin-top: 1rem; padding: clamp(1rem, 3vw, 1.4rem); }
     .tiktok-panel h2 { margin: 0 0 .35rem; color: #111; font-size: 1.2rem; }
     .tiktok-muted { margin: 0 0 1rem; color: #666; font-size: .92rem; line-height: 1.55; }
@@ -67,7 +69,10 @@
                 <p>Add your TikTok profile link so community members can find your creator page.</p>
             {% endif %}
         </div>
-        {% if creator_profile and creator_profile.profile_url %}<a class="tiktok-text-link" href="{{ creator_profile.profile_url }}" target="_blank" rel="noopener noreferrer">Open profile ↗</a>{% endif %}
+        <div style="display:flex;align-items:center;gap:.65rem;flex-wrap:wrap">
+            {% if creator_profile and creator_profile.profile_url %}<a class="tiktok-text-link" href="{{ creator_profile.profile_url }}" target="_blank" rel="noopener noreferrer">Open profile ↗</a>{% endif %}
+            <a class="tiktok-follow-tasks-link" href="{% url 'subscribers:tiktok_follow_tasks' %}">TikTok follower tasks</a>
+        </div>
     </section>
 
     <section class="tiktok-panel">

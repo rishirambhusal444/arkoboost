@@ -270,11 +270,21 @@ class TikTokCreatorProfile(models.Model):
     display_name = models.CharField(max_length=120, blank=True)
     profile_url = models.URLField(max_length=500, blank=True)
     bio = models.TextField(max_length=800, blank=True)
+    follow_score = models.PositiveIntegerField(default=0)
+    total_verified = models.PositiveIntegerField(default=0)
+    active_status_for_follow = models.BooleanField(default=False, db_index=True)
+    last_tasks_entry_at = models.DateTimeField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-updated_at"]
+        indexes = [
+            models.Index(
+                fields=["active_status_for_follow", "follow_score"],
+                name="tt_prof_active_score_idx",
+            ),
+        ]
 
     def __str__(self):
         return self.display_name or self.profile_url or self.user.username
@@ -308,6 +318,70 @@ class TikTokCreatorRecommendation(models.Model):
 
     def __str__(self):
         return f"{self.creator_name} recommended by {self.author}"
+
+
+class TikTokFollowTaskAssign(models.Model):
+    STATUS_ASSIGNED = "assigned"
+    STATUS_UNVERIFIED = "unverified"
+    STATUS_VERIFIED = "verified"
+    STATUS_RELEASED = "released"
+    STATUS_CHOICES = [
+        (STATUS_ASSIGNED, "Assigned"),
+        (STATUS_UNVERIFIED, "Unverified"),
+        (STATUS_VERIFIED, "Verified"),
+        (STATUS_RELEASED, "Released"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="tiktok_follow_task_assignments",
+    )
+    tiktok_profile = models.ForeignKey(
+        TikTokCreatorProfile,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="following_tasks",
+    )
+    target_profile = models.ForeignKey(
+        TikTokCreatorProfile,
+        on_delete=models.CASCADE,
+        related_name="target_follow_tasks",
+    )
+    followed_status = models.CharField(
+        max_length=16,
+        choices=STATUS_CHOICES,
+        default=STATUS_ASSIGNED,
+        db_index=True,
+    )
+    active_status = models.BooleanField(default=False, db_index=True)
+    clicked_follow_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "tiktok_follow_task_assign"
+        ordering = ["-updated_at", "-created_at"]
+        indexes = [
+            models.Index(
+                fields=["user", "target_profile", "followed_status"],
+                name="tt_task_pair_state_idx",
+            ),
+            models.Index(
+                fields=["followed_status", "user"],
+                name="tt_task_state_owner_idx",
+            ),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "target_profile"],
+                name="unique_tiktok_follow_task",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} -> {self.target_profile} ({self.followed_status})"
 
 
 class FacebookProfile(models.Model):
@@ -650,9 +724,11 @@ class VerificationImage(models.Model):
 class OCRScanResult(models.Model):
     PLATFORM_YOUTUBE = "youtube"
     PLATFORM_FACEBOOK = "facebook"
+    PLATFORM_TIKTOK = "tiktok"
     PLATFORM_CHOICES = [
         (PLATFORM_YOUTUBE, "YouTube"),
         (PLATFORM_FACEBOOK, "Facebook"),
+        (PLATFORM_TIKTOK, "TikTok"),
     ]
 
     STATUS_ACCEPTED = "accepted"

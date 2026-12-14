@@ -45,6 +45,7 @@ from .models import (
     SubscriberProfile,
     TikTokCreatorProfile,
     TikTokCreatorRecommendation,
+    TikTokFollowTaskAssign,
     TopUserSubscribeTask,
     User,
     UserVideoWatchHistory,
@@ -109,6 +110,11 @@ FACEBOOK_PENDING_STATUSES = (
     ManualFacebookFollowTaskAssign.STATUS_ASSIGNED,
     ManualFacebookFollowTaskAssign.STATUS_UNVERIFIED,
 )
+TIKTOK_PENDING_STATUSES = (
+    TikTokFollowTaskAssign.STATUS_ASSIGNED,
+    TikTokFollowTaskAssign.STATUS_UNVERIFIED,
+)
+TIKTOK_HANDLE_REGEX = re.compile(r"@([a-z0-9._]{2,24})", re.IGNORECASE)
 
 
 def _admin_video_urls() -> dict:
@@ -4188,6 +4194,131 @@ def _is_tiktok_link(value):
     return parsed.scheme in {"http", "https"} and host in allowed_hosts
 
 
+def _normalize_tiktok_profile_url(value: str) -> str:
+    raw_value = (value or "").strip()
+    if not raw_value:
+        return ""
+    if not re.match(r"^https?://", raw_value, re.IGNORECASE):
+        raw_value = f"https://{raw_value}"
+    try:
+        parsed = urlparse(raw_value)
+    except ValueError:
+        return ""
+    host = (parsed.hostname or "").lower().removeprefix("www.")
+    if parsed.scheme not in {"http", "https"} or host not in {"tiktok.com", "m.tiktok.com"}:
+        return ""
+    match = re.fullmatch(r"/@([a-z0-9._]{2,24})/?", parsed.path, re.IGNORECASE)
+    if not match:
+        return ""
+    return f"https://www.tiktok.com/@{match.group(1)}"
+
+
+def _tiktok_handle_from_profile(profile: TikTokCreatorProfile) -> str:
+    normalized_url = _normalize_tiktok_profile_url(profile.profile_url)
+    match = re.search(r"/@([a-z0-9._]{2,24})$", normalized_url, re.IGNORECASE)
+    return match.group(1).lower() if match else ""
+
+
+def _extract_tiktok_handles_from_text(raw_text: str) -> set[str]:
+    return {match.group(1).strip().lower() for match in TIKTOK_HANDLE_REGEX.finditer(raw_text or "")}
+
+
+def _release_stale_tiktok_follow_tasks(now) -> int:
+    window_start = now - timedelta(minutes=ACTIVITY_WINDOW_MINUTES)
+    stale_condition = (
+        Q(user__is_active=False)
+        | Q(tiktok_profile__isnull=True)
+        | Q(tiktok_profile__active_status_for_follow=False)
+        | Q(tiktok_profile__last_tasks_entry_at__isnull=True)
+        | Q(tiktok_profile__last_tasks_entry_at__lt=window_start)
+    )
+    with transaction.atomic():
+        stale_rows = list(
+            TikTokFollowTaskAssign.objects.select_for_update()
+            .filter(followed_status__in=TIKTOK_PENDING_STATUSES)
+            .filter(stale_condition)
+            .values_list("id", "target_profile_id")
+        )
+        if not stale_rows:
+            return 0
+        task_ids = [task_id for task_id, _ in stale_rows]
+        TikTokFollowTaskAssign.objects.filter(
+            id__in=task_ids,
+            followed_status__in=TIKTOK_PENDING_STATUSES,
+        ).update(
+            followed_status=TikTokFollowTaskAssign.STATUS_RELEASED,
+            active_status=False,
+            updated_at=now,
+        )
+        for target_id, count in Counter(target_id for _, target_id in stale_rows).items():
+            TikTokCreatorProfile.objects.filter(id=target_id).update(follow_score=F("follow_score") + count)
+        return len(stale_rows)
+
+
+def _assign_manual_tiktok_follow_tasks(user, tiktok_profile: TikTokCreatorProfile, *, cap: int = LOCAL_ASSIGN_CAP) -> int:
+    existing_rows = list(
+        TikTokFollowTaskAssign.objects.filter(user=user).values_list("target_profile_id", "followed_status")
+    )
+    verified_ids = {
+        target_id for target_id, status in existing_rows if status == TikTokFollowTaskAssign.STATUS_VERIFIED
+    }
+    pending_ids = {
+        target_id for target_id, status in existing_rows if status in TIKTOK_PENDING_STATUSES
+    }
+    available_slots = max(cap - len(pending_ids), 0)
+    if available_slots <= 0:
+        return 0
+
+    candidate_ids = list(
+        TikTokCreatorProfile.objects.filter(
+            active_status_for_follow=True,
+            follow_score__gt=0,
+            profile_url__icontains="/@",
+        )
+        .exclude(user=user)
+        .exclude(id__in=verified_ids | pending_ids)
+        .order_by("-follow_score", "-updated_at")
+        .values_list("id", flat=True)
+    )
+    assigned_count = 0
+    with transaction.atomic():
+        for target_id in candidate_ids:
+            if assigned_count >= available_slots:
+                break
+            target = TikTokCreatorProfile.objects.select_for_update().filter(
+                id=target_id,
+                active_status_for_follow=True,
+                follow_score__gt=0,
+            ).first()
+            if not target or not _tiktok_handle_from_profile(target):
+                continue
+
+            task = TikTokFollowTaskAssign.objects.select_for_update().filter(
+                user=user,
+                target_profile=target,
+            ).first()
+            if task and task.followed_status != TikTokFollowTaskAssign.STATUS_RELEASED:
+                continue
+
+            target.follow_score -= 1
+            target.save(update_fields=["follow_score", "updated_at"])
+            if task:
+                task.tiktok_profile = tiktok_profile
+                task.followed_status = TikTokFollowTaskAssign.STATUS_ASSIGNED
+                task.active_status = True
+                task.save(update_fields=["tiktok_profile", "followed_status", "active_status", "updated_at", "clicked_follow_at"])
+            else:
+                TikTokFollowTaskAssign.objects.create(
+                    user=user,
+                    tiktok_profile=tiktok_profile,
+                    target_profile=target,
+                    followed_status=TikTokFollowTaskAssign.STATUS_ASSIGNED,
+                    active_status=True,
+                )
+            assigned_count += 1
+    return assigned_count
+
+
 @login_required
 @require_GET
 def tiktok_discovery(request):
@@ -4213,11 +4344,12 @@ def tiktok_profile(request):
 @require_POST
 def save_tiktok_profile(request):
     display_name = request.POST.get("display_name", "").strip()
-    profile_url = request.POST.get("profile_url", "").strip()
+    raw_profile_url = request.POST.get("profile_url", "").strip()
+    profile_url = _normalize_tiktok_profile_url(raw_profile_url)
     bio = request.POST.get("bio", "").strip()
-    if len(display_name) > 120 or len(profile_url) > 500 or len(bio) > 800:
+    if len(display_name) > 120 or len(raw_profile_url) > 500 or len(bio) > 800:
         messages.error(request, "Please shorten the profile details and try again.")
-    elif not _is_tiktok_link(profile_url):
+    elif not profile_url:
         messages.error(request, "Enter a valid TikTok profile link, such as https://www.tiktok.com/@yourname.")
     else:
         TikTokCreatorProfile.objects.update_or_create(
@@ -4225,7 +4357,175 @@ def save_tiktok_profile(request):
             defaults={"display_name": display_name, "profile_url": profile_url, "bio": bio},
         )
         messages.success(request, "Your TikTok profile link was saved.")
+        if request.POST.get("next") == "followers":
+            return redirect("subscribers:tiktok_follow_tasks")
     return redirect("subscribers:tiktok_profile")
+
+
+@login_required
+@require_GET
+def tiktok_follow_tasks(request):
+    tiktok_profile = TikTokCreatorProfile.objects.filter(user=request.user).first()
+    if not tiktok_profile or not _tiktok_handle_from_profile(tiktok_profile):
+        messages.info(request, "Add your TikTok profile link before entering follower tasks.")
+        return redirect("subscribers:tiktok_profile")
+
+    now = timezone.now()
+    stale_before = now - timedelta(minutes=ACTIVITY_WINDOW_MINUTES)
+    TikTokCreatorProfile.objects.filter(active_status_for_follow=True).filter(
+        Q(last_tasks_entry_at__isnull=True) | Q(last_tasks_entry_at__lt=stale_before)
+    ).update(active_status_for_follow=False)
+    tiktok_profile.active_status_for_follow = True
+    tiktok_profile.last_tasks_entry_at = now
+    tiktok_profile.save(update_fields=["active_status_for_follow", "last_tasks_entry_at", "updated_at"])
+
+    _release_stale_tiktok_follow_tasks(now)
+    _assign_manual_tiktok_follow_tasks(request.user, tiktok_profile)
+    pending_rows = list(
+        TikTokFollowTaskAssign.objects.select_related("target_profile__user")
+        .filter(user=request.user, followed_status__in=TIKTOK_PENDING_STATUSES)
+        .order_by("-updated_at", "-created_at")
+    )
+    for row in pending_rows:
+        row.tiktok_handle = _tiktok_handle_from_profile(row.target_profile)
+    unverified_target_ids = {
+        row["target_profile_id"]
+        for row in TikTokFollowTaskAssign.objects.filter(
+            user=request.user,
+            followed_status=TikTokFollowTaskAssign.STATUS_UNVERIFIED,
+        ).values("target_profile_id")
+    }
+    return render(
+        request,
+        "subscribers/tiktok_tasks_manual.html",
+        {
+            "tiktok_profile": tiktok_profile,
+            "pending_rows": pending_rows,
+            "unverified_target_ids": unverified_target_ids,
+            "tiktok_verify_error": request.session.pop("tiktok_verify_error", ""),
+            "tiktok_last_scan_matched": int(request.session.pop("tiktok_last_scan_matched", 0) or 0),
+            "unverified_count": len(unverified_target_ids),
+        },
+    )
+
+
+@login_required
+@require_POST
+def manual_tiktok_follow_task_assign(request):
+    wants_json = request.headers.get("x-requested-with") == "XMLHttpRequest"
+    target_id_raw = (request.POST.get("target_profile_id") or "").strip()
+    if not target_id_raw.isdigit():
+        return JsonResponse({"ok": False, "message": "Invalid TikTok creator."}, status=400)
+
+    tiktok_profile = TikTokCreatorProfile.objects.filter(user=request.user).first()
+    target_profile = TikTokCreatorProfile.objects.filter(id=int(target_id_raw)).first()
+    if not tiktok_profile or not target_profile or target_profile.user_id == request.user.id:
+        return JsonResponse({"ok": False, "message": "This TikTok task is no longer available."}, status=404)
+
+    target_url = _normalize_tiktok_profile_url(target_profile.profile_url)
+    if not target_url:
+        return JsonResponse({"ok": False, "message": "This creator does not have a valid TikTok profile link."}, status=400)
+
+    with transaction.atomic():
+        task = TikTokFollowTaskAssign.objects.select_for_update().filter(
+            user=request.user,
+            target_profile=target_profile,
+        ).first()
+        if not task or task.followed_status not in TIKTOK_PENDING_STATUSES:
+            return JsonResponse({"ok": False, "message": "This TikTok task is no longer available."}, status=409)
+        task.tiktok_profile = tiktok_profile
+        task.followed_status = TikTokFollowTaskAssign.STATUS_UNVERIFIED
+        task.active_status = True
+        task.save(update_fields=["tiktok_profile", "followed_status", "active_status", "updated_at", "clicked_follow_at"])
+
+    if wants_json:
+        return JsonResponse(
+            {
+                "ok": True,
+                "status": TikTokFollowTaskAssign.STATUS_UNVERIFIED,
+                "label": "Unverified",
+                "web_url": target_url,
+            }
+        )
+    return redirect(target_url)
+
+
+@login_required
+@require_POST
+def make_tiktok_verify_from_image(request):
+    uploaded_file = request.FILES.get("verification_image")
+    if not uploaded_file:
+        request.session["tiktok_verify_error"] = "Choose a screenshot to start verification."
+        return redirect("subscribers:tiktok_follow_tasks")
+
+    pending_assignments = list(
+        TikTokFollowTaskAssign.objects.select_related("target_profile")
+        .filter(user=request.user, followed_status=TikTokFollowTaskAssign.STATUS_UNVERIFIED)
+    )
+    if not pending_assignments:
+        messages.info(request, "Follow a TikTok creator first; then upload a screenshot to verify it.")
+        return redirect("subscribers:tiktok_follow_tasks")
+
+    extracted_text = _extract_text_from_uploaded_image(uploaded_file)
+    scan_result = _create_ocr_scan_result(request.user, OCRScanResult.PLATFORM_TIKTOK, extracted_text)
+    lowered_text = re.sub(r"[^a-z0-9]+", " ", (extracted_text or "").lower())
+    if "following" not in lowered_text.split():
+        scan_result.scan_status = OCRScanResult.STATUS_REJECTED
+        scan_result.save(update_fields=["scan_status"])
+        request.session["tiktok_verify_error"] = "Screenshot must clearly show your TikTok Following list."
+        return redirect("subscribers:tiktok_follow_tasks")
+
+    extracted_handles = _extract_tiktok_handles_from_text(extracted_text)
+    normalized_ocr_text = (extracted_text or "").lower()
+    matched_rows = []
+    for row in pending_assignments:
+        expected_handle = _tiktok_handle_from_profile(row.target_profile)
+        exact_handle_pattern = re.compile(
+            rf"(?<![a-z0-9._])@?{re.escape(expected_handle)}(?![a-z0-9._])",
+            re.IGNORECASE,
+        ) if expected_handle else None
+        if expected_handle and exact_handle_pattern.search(normalized_ocr_text):
+            matched_rows.append(row)
+            extracted_handles.add(expected_handle)
+
+    if not matched_rows:
+        scan_result.scan_status = OCRScanResult.STATUS_NO_MATCH
+        scan_result.save(update_fields=["scan_status"])
+        request.session["tiktok_verify_error"] = "No assigned TikTok handles were detected. Show the followed usernames clearly and upload again."
+        return redirect("subscribers:tiktok_follow_tasks")
+
+    tiktok_profile, _ = TikTokCreatorProfile.objects.get_or_create(user=request.user)
+    verified_count = 0
+    target_increments = {}
+    verified_handles = set()
+    with transaction.atomic():
+        locked_rows = TikTokFollowTaskAssign.objects.select_for_update().filter(
+            id__in=[row.id for row in matched_rows],
+            followed_status=TikTokFollowTaskAssign.STATUS_UNVERIFIED,
+        ).select_related("target_profile")
+        for row in locked_rows:
+            row.followed_status = TikTokFollowTaskAssign.STATUS_VERIFIED
+            row.active_status = False
+            row.save(update_fields=["followed_status", "active_status", "updated_at"])
+            verified_count += 1
+            target_increments[row.target_profile_id] = target_increments.get(row.target_profile_id, 0) + 1
+            handle = _tiktok_handle_from_profile(row.target_profile)
+            if handle:
+                verified_handles.add(f"@{handle}")
+
+        TikTokCreatorProfile.objects.filter(id=tiktok_profile.id).update(follow_score=F("follow_score") + verified_count)
+        for target_id, increment in target_increments.items():
+            TikTokCreatorProfile.objects.filter(id=target_id).update(total_verified=F("total_verified") + increment)
+
+    matched_handles = sorted(verified_handles)
+    scan_result.extracted_handles = sorted(f"@{handle}" for handle in extracted_handles)
+    scan_result.matched_targets = matched_handles
+    scan_result.scan_status = OCRScanResult.STATUS_ACCEPTED if verified_count else OCRScanResult.STATUS_NO_MATCH
+    scan_result.verified_count = verified_count
+    scan_result.save(update_fields=["extracted_handles", "matched_targets", "scan_status", "verified_count"])
+    request.session["tiktok_last_scan_matched"] = verified_count
+    messages.success(request, f"TikTok verification complete. Follows verified: {verified_count}.")
+    return redirect("subscribers:tiktok_follow_tasks")
 
 
 @login_required

@@ -88,6 +88,20 @@
     box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
 }
 
+.hero-actions .btn-tiktok-follow {
+    background: #080808;
+    color: #d5ffb6;
+    border-color: #d5ffb6;
+}
+
+.hero-actions .btn-tiktok-follow:hover {
+    transform: translateY(-3px);
+    background: #d5ffb6;
+    color: #080808;
+    border-color: #080808;
+    box-shadow: 0 14px 30px rgba(75, 130, 39, 0.22);
+}
+
 .page-wrap {
     max-width: 1100px;
     margin: -1.4rem auto 0;

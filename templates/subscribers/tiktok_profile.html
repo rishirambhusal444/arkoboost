@@ -18,6 +18,9 @@
     .tiktok-profile-form textarea { min-height: 115px; resize: vertical; }
     .tiktok-profile-submit { justify-self: start; padding: .78rem 1.15rem; border: 1px solid #000; border-radius: 9px; color: #fff; background: #000; font-weight: 800; cursor: pointer; }
     .tiktok-profile-submit:hover { color: #000; background: #fff; }
+    .tiktok-profile-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
+    .tiktok-profile-submit--green { border-color: #b8f28a; color: #101810; background: #c9f7a7; }
+    .tiktok-profile-submit--green:hover { border-color: #9ee76b; background: #b8f28a; }
     .tiktok-help { color: #696969; font-size: .84rem; line-height: 1.5; }
     @media (max-width: 600px) { .tiktok-profile-wrap { padding: 1rem .85rem 2rem; } .tiktok-profile-submit { width: 100%; } }
 {% endblock %}
@@ -42,8 +45,11 @@
             <label for="tiktok-bio">Short introduction (optional)
                 <textarea id="tiktok-bio" name="bio" maxlength="800" placeholder="Tell people what you create">{{ creator_profile.bio|default:'' }}</textarea>
             </label>
-            <p class="tiktok-help">Only TikTok links are accepted. You can update this link whenever you like.</p>
-            <button class="tiktok-profile-submit" type="submit">Save profile</button>
+            <p class="tiktok-help">Use your public TikTok profile link. You can update this link whenever you like.</p>
+            <div class="tiktok-profile-actions">
+                <button class="tiktok-profile-submit" type="submit">Save profile</button>
+                <button class="tiktok-profile-submit tiktok-profile-submit--green" type="submit" name="next" value="followers">Save &amp; open TikTok follower tasks</button>
+            </div>
         </form>
     </section>
 </div>

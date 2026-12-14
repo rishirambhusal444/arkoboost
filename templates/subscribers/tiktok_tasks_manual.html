@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block title %}TikTok Follow Tasks - Arkoboost{% endblock %}
+
+{% block extra_css %}
+    .tiktok-task-shell { --tt-ink: #090a09; --tt-muted: #6b716b; --tt-green: #cafaab; --tt-green-dark: #6eaa45; max-width: 1120px; margin: 1.4rem auto; padding: 0 1rem 2rem; display: grid; gap: 1rem; }
+    .tiktok-task-hero { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding: clamp(1.35rem, 4vw, 2.2rem); border-radius: 20px; color: #fff; background: radial-gradient(circle at 88% 18%, rgba(202,250,171,.17), transparent 28%), #090a09; box-shadow: 0 14px 32px rgba(0,0,0,.14); }
+    .tiktok-task-hero-copy { position: relative; z-index: 1; }
+    .tiktok-task-kicker { color: var(--tt-green); font-size: .73rem; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
+    .tiktok-task-hero h1 { margin: .42rem 0; font-size: clamp(1.65rem, 4vw, 2.35rem); }
+    .tiktok-task-hero p { max-width: 680px; margin: 0; color: #d2d5d1; line-height: 1.55; }
+    .tiktok-task-hero-mark { flex: 0 0 auto; display: grid; width: 4.25rem; height: 4.25rem; place-items: center; border: 1px solid #cafaab; border-radius: 1.25rem; color: #090a09; background: var(--tt-green); font-size: 2.45rem; font-weight: 900; }
+    .tiktok-task-link { display: inline-flex; align-items: center; margin-top: .85rem; padding: .55rem .8rem; border: 1px solid rgba(202,250,171,.65); border-radius: 9px; color: var(--tt-green); font-size: .86rem; font-weight: 800; text-decoration: none; }
+    .tiktok-task-link:hover { color: #080908; background: var(--tt-green); }
+    .tiktok-task-score-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; }
+    .tiktok-task-score { display: grid; gap: .25rem; padding: 1rem 1.2rem; border: 1px solid #e3e7e1; border-radius: 15px; background: linear-gradient(135deg,#fff 30%,#f5faef); box-shadow: 0 5px 16px rgba(10,20,5,.05); }
+    .tiktok-task-score span { color: var(--tt-muted); font-size: .72rem; font-weight: 850; letter-spacing: .09em; text-transform: uppercase; }
+    .tiktok-task-score strong { color: #111; font-size: 2rem; line-height: 1.1; }
+    .tiktok-task-score small { color: #747a72; font-size: .82rem; }
+    .tiktok-task-panel { padding: clamp(1rem, 3vw, 1.35rem); border: 1px solid #e3e7e1; border-radius: 16px; background: #fff; box-shadow: 0 7px 22px rgba(15,20,10,.055); }
+    .tiktok-task-panel--verify { border-top: 4px solid var(--tt-green-dark); }
+    .tiktok-task-heading { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: 1rem; }
+    .tiktok-task-heading h2 { margin: 0; color: #111; font-size: clamp(1.12rem, 3vw, 1.35rem); }
+    .tiktok-task-heading p { margin: .32rem 0 0; color: var(--tt-muted); font-size: .9rem; line-height: 1.5; }
+    .tiktok-task-count { flex: 0 0 auto; padding: .38rem .65rem; border: 1px solid #e1e5de; border-radius: 999px; color: #333; background: #f6f8f4; font-size: .8rem; font-weight: 850; }
+    .tiktok-task-count--green { border-color: #bde89c; color: #29421b; background: #effbe5; text-decoration: none; }
+    .tiktok-task-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(245px,1fr)); gap: .8rem; }
+    .tiktok-task-card { display: grid; gap: .8rem; padding: .95rem; border: 1px solid #e1e6dd; border-radius: 13px; background: linear-gradient(145deg,#fff,#f8fbf5); }
+    .tiktok-task-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .7rem; }
+    .tiktok-task-card h3 { margin: 0; color: #111; font-size: 1rem; overflow-wrap: anywhere; }
+    .tiktok-task-handle { display: block; margin-top: .22rem; color: #6a7068; font-size: .85rem; overflow-wrap: anywhere; }
+    .tiktok-task-status { flex: 0 0 auto; padding: .28rem .55rem; border: 1px solid #ddd; border-radius: 999px; color: #30342e; background: #f2f3f1; font-size: .72rem; font-weight: 850; }
+    .tiktok-task-status.is-unverified { border-color: #bde89c; color: #29421b; background: #effbe5; }
+    .tiktok-task-follow { width: 100%; padding: .62rem .8rem; border: 1px solid #090a09; border-radius: 9px; color: #fff; background: #090a09; font: inherit; font-weight: 850; cursor: pointer; }
+    .tiktok-task-follow:hover:not(:disabled) { color: #090a09; background: var(--tt-green); border-color: var(--tt-green-dark); }
+    .tiktok-task-follow:disabled { border-color: #bde89c; color: #29421b; background: #effbe5; cursor: default; }
+    .tiktok-task-open { color: #222; font-size: .82rem; font-weight: 750; text-decoration: none; }
+    .tiktok-task-open:hover { color: #527d34; text-decoration: underline; }
+    .tiktok-task-empty { padding: 1.35rem; border: 1px dashed #ccd5c5; border-radius: 12px; color: #60665d; background: #fafcf8; text-align: center; line-height: 1.55; }
+    .tiktok-verify-instructions { margin: .1rem 0 1rem; padding: .8rem .95rem; border-left: 3px solid var(--tt-green-dark); border-radius: 0 9px 9px 0; color: #444a40; background: #f5faef; line-height: 1.55; }
+    .tiktok-verify-input { display: grid; gap: .45rem; padding: .9rem; border: 1px dashed #b8c7ad; border-radius: 11px; color: #393f35; background: #fafcf8; font-size: .88rem; font-weight: 800; }
+    .tiktok-verify-input input { width: 100%; min-width: 0; padding: .55rem; border: 1px solid #cfd6c9; border-radius: 8px; color: #222; background: #fff; font: inherit; }
+    .tiktok-verify-progress { display: none; margin-top: .7rem; color: #365427; font-size: .9rem; font-weight: 800; }
+    .tiktok-verify-progress.is-visible { display: block; }
+    .tiktok-verify-error { margin: .75rem 0; padding: .7rem .85rem; border: 1px solid #f0c4c4; border-radius: 9px; color: #9b2222; background: #fff1f1; }
+    .tiktok-verify-success { margin: .75rem 0; padding: .7rem .85rem; border: 1px solid #bde89c; border-radius: 9px; color: #29421b; background: #effbe5; }
+    .tiktok-task-footnote { margin: .9rem 0 0; color: #72776e; font-size: .82rem; line-height: 1.5; }
+    @media (max-width: 620px) { .tiktok-task-shell { padding: 0 .8rem 1.5rem; } .tiktok-task-hero { align-items: flex-start; } .tiktok-task-hero-mark { width: 3.3rem; height: 3.3rem; border-radius: 1rem; font-size: 1.9rem; } .tiktok-task-score-grid { gap: .65rem; } .tiktok-task-score { padding: .85rem; } .tiktok-task-heading { align-items: flex-start; } }
+{% endblock %}
+
+{% block content %}
+<div class="tiktok-task-shell">
+    <header class="tiktok-task-hero">
+        <div class="tiktok-task-hero-copy">
+            <div class="tiktok-task-kicker">TikTok community · manual follow tasks</div>
+            <h1>Grow TikTok followers together</h1>
+            <p>Follow the assigned creators, then verify your follows from a TikTok screenshot. Verified follows earn points for your profile so other active members can find you.</p>
+            <a class="tiktok-task-link" href="{% url 'subscribers:tiktok_profile' %}">Edit TikTok profile</a>
+        </div>
+        <div class="tiktok-task-hero-mark" aria-hidden="true">♪</div>
+    </header>
+
+    <section class="tiktok-task-score-grid" aria-label="TikTok follow score">
+        <article class="tiktok-task-score"><span>Available follow points</span><strong>{{ tiktok_profile.follow_score }}</strong><small>Earn one point for each verified follow.</small></article>
+        <article class="tiktok-task-score"><span>Followers verified for you</span><strong>{{ tiktok_profile.total_verified }}</strong><small>Community members who verified following you.</small></article>
+    </section>
+
+    <section class="tiktok-task-panel" id="assigned-tiktok-tasks">
+        <div class="tiktok-task-heading">
+            <div><h2>Your assigned TikTok creators</h2><p>Tap Follow on TikTok to open the creator’s profile in a new tab. Follow them there, then upload a screenshot below.</p></div>
+            <a class="tiktok-task-count tiktok-task-count--green" href="#verify-tiktok-follows" data-unverified-count="{{ unverified_count }}">{% if unverified_count %}Verify {{ unverified_count }} follow{{ unverified_count|pluralize }}{% else %}Verify follows{% endif %}</a>
+        </div>
+        {% if pending_rows %}
+            <div class="tiktok-task-grid">
+                {% for row in pending_rows %}
+                    <article class="tiktok-task-card">
+                        <div class="tiktok-task-card-top">
+                            <div><h3>{{ row.target_profile.display_name|default:row.target_profile.user.username }}</h3><span class="tiktok-task-handle">@{{ row.tiktok_handle }}</span></div>
+                            <span class="tiktok-task-status{% if row.target_profile.id in unverified_target_ids %} is-unverified{% endif %}" data-task-status>{{ row.get_followed_status_display }}</span>
+                        </div>
+                        <form class="tiktok-task-follow-form" method="post" action="{% url 'subscribers:manual_tiktok_follow_task_assign' %}">
+                            {% csrf_token %}<input type="hidden" name="target_profile_id" value="{{ row.target_profile_id }}">
+                            {% if row.target_profile.id in unverified_target_ids %}<button class="tiktok-task-follow" type="button" disabled>Unverified · add screenshot</button>{% else %}<button class="tiktok-task-follow" type="submit">Follow on TikTok</button>{% endif %}
+                            <div class="tiktok-task-action-error" role="status"></div>
+                        </form>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="tiktok-task-empty">There are no TikTok creators available to assign right now. Keep this page open while other members enter follower tasks, then refresh.</div>
+        {% endif %}
+    </section>
+
+    <section class="tiktok-task-panel tiktok-task-panel--verify" id="verify-tiktok-follows">
+        <div class="tiktok-task-heading">
+            <div><h2>Verify your TikTok follows</h2><p>Upload one screenshot of your Following list; OCR will match assigned usernames automatically.</p></div>
+            <span class="tiktok-task-count tiktok-task-count--green" data-unverified-count="{{ unverified_count }}">{{ unverified_count }} unverified</span>
+        </div>
+        {% if tiktok_verify_error %}<div class="tiktok-verify-error" role="alert">{{ tiktok_verify_error }}</div>{% endif %}
+        {% if tiktok_last_scan_matched %}<div class="tiktok-verify-success" role="status">Last scan verified {{ tiktok_last_scan_matched }} follow{{ tiktok_last_scan_matched|pluralize }}.</div>{% endif %}
+        <p class="tiktok-verify-instructions" id="tiktokVerifyInstructions"{% if not unverified_count %} hidden{% endif %}>Open TikTok → Profile → Following. Make sure the screenshot clearly shows the word “Following” and the assigned usernames. Choose the screenshot below; it uploads automatically and is not saved as a photo in your profile.</p>
+        <form class="tiktok-verify-form" id="tiktokVerifyForm" method="post" action="{% url 'subscribers:make_tiktok_verify_from_image' %}" enctype="multipart/form-data"{% if not unverified_count %} hidden{% endif %}>
+            {% csrf_token %}
+            <label class="tiktok-verify-input">Select Following-list screenshot
+                <input type="file" name="verification_image" accept="image/*" required>
+            </label>
+            <div class="tiktok-verify-progress" aria-live="polite">Scanning screenshot… please keep this page open.</div>
+        </form>
+        <div class="tiktok-task-empty" id="tiktokVerifyEmpty"{% if unverified_count %} hidden{% endif %}>Follow an assigned creator first. After marking a follow, upload your TikTok Following screenshot here.</div>
+        <p class="tiktok-task-footnote">Verification uses OCR text matching. Only the recognized text and matched TikTok handles are recorded; the uploaded screenshot is used for scanning and is not kept as a profile image.</p>
+    </section>
+</div>
+<script>
+(() => {
+    document.querySelectorAll('.tiktok-task-follow-form').forEach((form) => {
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = form.querySelector('button[type="submit"]');
+            const card = form.closest('.tiktok-task-card');
+            const error = form.querySelector('.tiktok-task-action-error');
+            error.textContent = '';
+            button.disabled = true;
+            button.textContent = 'Opening TikTok…';
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin'
+                });
+                const result = await response.json();
+                if (!response.ok || !result.ok) throw new Error(result.message || 'Could not update this task.');
+                button.textContent = 'Unverified · add screenshot';
+                button.type = 'button';
+                const status = card.querySelector('[data-task-status]');
+                status.textContent = 'Unverified';
+                status.classList.add('is-unverified');
+                document.querySelectorAll('[data-unverified-count]').forEach((count) => {
+                    const nextCount = Number(count.dataset.unverifiedCount || 0) + 1;
+                    count.dataset.unverifiedCount = String(nextCount);
+                    count.textContent = count.tagName === 'A'
+                        ? `Verify ${nextCount} follow${nextCount === 1 ? '' : 's'}`
+                        : `${nextCount} unverified`;
+                });
+                document.querySelector('#tiktokVerifyInstructions').hidden = false;
+                document.querySelector('#tiktokVerifyForm').hidden = false;
+                document.querySelector('#tiktokVerifyEmpty').hidden = true;
+                button.addEventListener('click', (clickEvent) => clickEvent.preventDefault());
+                window.location.assign(result.web_url);
+            } catch (err) {
+                button.disabled = false;
+                button.textContent = 'Follow on TikTok';
+                error.textContent = err.message || 'Something went wrong. Please try again.';
+            }
+        });
+    });
+
+    const verifyForm = document.querySelector('.tiktok-verify-form');
+    if (verifyForm) {
+        const fileInput = verifyForm.querySelector('input[type="file"]');
+        const progress = verifyForm.querySelector('.tiktok-verify-progress');
+        fileInput.addEventListener('change', () => {
+            if (!fileInput.files.length) return;
+            progress.classList.add('is-visible');
+            verifyForm.submit();
+        });
+    }
+})();
+</script>
+{% endblock %}
