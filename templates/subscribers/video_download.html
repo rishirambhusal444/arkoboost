@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Video download tools - Arkoboost{% endblock %}
+{% block extra_css %}
+    .download-tool { max-width: 44rem; margin: 2rem auto; padding: 1.25rem; }
+    .download-tool h1 { margin: .5rem 0; }
+    .download-tool p { line-height: 1.5; }
+    .download-tool form { margin: 1.5rem 0; padding: 1.2rem; border: 1px solid #ddd; border-radius: .8rem; background: white; }
+    .download-tool label { display: block; font-weight: 700; }
+    .download-tool input { width: 100%; font: inherit; margin: .5rem 0 1rem; padding: .8rem; border: 1px solid #888; border-radius: .4rem; }
+    .download-tool .error { color: #9b1c1c; margin-bottom: 1rem; }
+{% endblock %}
+{% block content %}
+    <section class="download-tool">
+        <a href="{% url 'subscribers:home' %}">Home</a>
+        <h1>Video download tools</h1>
+        <p>Copy the share link from a public Facebook or TikTok video you own or have permission to save.</p>
+        <form method="post">
+            {% csrf_token %}
+            <label for="video-url">Facebook or TikTok video link</label>
+            <input id="video-url" name="video_url" type="url" maxlength="2048" required
+                   value="{{ video_url }}" placeholder="Paste video link" aria-describedby="download-limit{% if error %} download-error{% endif %}">
+            {% if error %}<p class="error" id="download-error" role="alert">{{ error }}</p>{% endif %}
+            <button class="btn btn-primary" type="submit">Download MP4</button>
+        </form>
+        <p id="download-limit">Up to 50 MB per video. The download starts when the file is ready.</p>
+    </section>
+{% endblock %}

@@ -109,6 +109,12 @@
                     Home Video File
                     <input type="file" name="home_video_file" accept="video/*" style="width:100%;padding:0.35rem;margin-top:0.2rem;">
                 </label>
+                <label>TikTok Guide Video File
+                    <input type="file" name="task_video_file_tiktok" accept="video/*">
+                </label>
+                {% if admin_video_settings.task_video_file_tiktok %}
+                    <label><input type="checkbox" name="clear_task_video_file_tiktok" value="1"> Remove {{ admin_video_settings.task_video_file_tiktok.name }}</label>
+                {% endif %}
                 {% if admin_video_settings.home_video_file %}
                     <p style="margin:0;color:#475569;">Current home file: {{ admin_video_settings.home_video_file.name }}</p>
                     <label><input type="checkbox" name="clear_home_video_file" value="1"> Remove current home video file</label>

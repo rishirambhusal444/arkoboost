@@ -1,11 +1,13 @@
 from django.urls import path
 
 from . import views
+from .video_download import video_download_tools
 
 app_name = "subscribers"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("tools/video-download/", video_download_tools, name="video_download_tools"),
     path("login/", views.login_page, name="login"),
     path("signup/", views.signup, name="signup"),
     path("logout/", views.sign_out, name="logout"),

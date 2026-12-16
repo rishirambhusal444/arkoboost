@@ -245,15 +245,7 @@
                 <button id="continue-manual-btn" type="submit" class="btn btn-enter-task" style="pointer-events:none;opacity:0.55;">Submit And Continue</button>
             </div>
         </form>
-        <section class="manual-video-card">
-            <h3>Manual Task Video</h3>
-            <div class="video-frame-wrap">
-                <video controls preload="metadata">
-                    <source src="{{ task_video_url_subscribe }}">
-                    Your browser does not support the video tag.
-                </video>
-            </div>
-        </section>
+        {% include 'subscribers/partials/profile_guide.html' with platform='YouTube' %}
         {% if has_handle %}
             <a href="{% url 'subscribers:youtube_tasks_manual' %}" class="btn btn-enter-task">Enter Manual Task Page</a>
         {% endif %}

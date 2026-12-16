@@ -1,0 +1,10 @@
+{% if guide_url %}
+    <section style="margin-top: 1.2rem">
+        <h2>{{ platform }} profile guide</h2>
+        <video controls playsinline preload="none" aria-label="{{ platform }} profile guide"
+               style="display:block;width:100%;max-width:38rem;max-height:65vh;margin-top:.5rem;background:#151515">
+            <source src="{{ guide_url }}">
+            <a href="{{ guide_url }}">Open the guide video</a>
+        </video>
+    </section>
+{% endif %}

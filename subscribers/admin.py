@@ -478,6 +478,7 @@ class AdminVideoForm(forms.ModelForm):
             "manual_profile_video_file": "Profile Guide Video File",
             "task_video_file_facebook": "Facebook Guide Video File",
             "task_video_file_facebook_verify": "Facebook Verify Guide Video File",
+            "task_video_file_tiktok": "TikTok Guide Video File",
         }
 
 
@@ -499,6 +500,7 @@ class AdminVideoAdmin(admin.ModelAdmin):
         "manual_profile_video_file",
         "task_video_file_facebook",
         "task_video_file_facebook_verify",
+        "task_video_file_tiktok",
         "updated_at",
     )
     readonly_fields = ("updated_at",)

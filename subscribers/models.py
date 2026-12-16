@@ -772,6 +772,7 @@ class AdminVideo(models.Model):
     manual_profile_video_file = models.FileField(upload_to="admin_videos/", blank=True, null=True)
     task_video_file_facebook = models.FileField(upload_to="admin_videos/", blank=True, null=True)
     task_video_file_facebook_verify = models.FileField(upload_to="admin_videos/", blank=True, null=True)
+    task_video_file_tiktok = models.FileField(upload_to="admin_videos/", blank=True, null=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

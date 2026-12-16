@@ -20,6 +20,8 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.staticfiles import finders
+from django.templatetags.static import static
 from django.db import IntegrityError
 from django.db import transaction
 from django.db.models import Case, Count, F, IntegerField, Prefetch, Q, Sum, Value, When
@@ -128,21 +130,35 @@ def _admin_video_urls() -> dict:
         file_name = getattr(file_obj, "name", "") or ""
         if not file_name:
             return ""
-        return file_obj.url or ""
+        return file_obj.url if file_obj.storage.exists(file_name) else ""
+
+    def guide(platform, field):
+        uploaded = _file_url(field)
+        if uploaded:
+            return uploaded
+        path = f"subscribers/guides/{platform}.mp4"
+        return static(path) if finders.find(path) else ""
 
     home_video_url = _file_url("home_video_file")
+    youtube = guide("youtube", "task_video_file_subscribe")
+    facebook = guide("facebook", "task_video_file_facebook")
+    tiktok = guide("tiktok", "task_video_file_tiktok")
+    facebook_verify = _file_url("task_video_file_facebook_verify") or facebook or home_video_url
 
     return {
         "home_video_url": home_video_url,
         "home_video_is_file": bool(home_video_url),
-        "task_video_url_subscribe": home_video_url,
-        "task_video_url_subscribe_is_file": bool(home_video_url),
-        "task_video_url_subscribe_verify": home_video_url,
-        "task_video_url_subscribe_verify_is_file": bool(home_video_url),
-        "task_video_url_facebook": home_video_url,
-        "task_video_url_facebook_is_file": bool(home_video_url),
-        "task_video_url_facebook_verify": home_video_url,
-        "task_video_url_facebook_verify_is_file": bool(home_video_url),
+        "youtube_guide": youtube,
+        "facebook_guide": facebook,
+        "tiktok_guide": tiktok,
+        "task_video_url_subscribe": youtube or home_video_url,
+        "task_video_url_subscribe_is_file": bool(youtube or home_video_url),
+        "task_video_url_subscribe_verify": youtube or home_video_url,
+        "task_video_url_subscribe_verify_is_file": bool(youtube or home_video_url),
+        "task_video_url_facebook": facebook or home_video_url,
+        "task_video_url_facebook_is_file": bool(facebook or home_video_url),
+        "task_video_url_facebook_verify": facebook_verify,
+        "task_video_url_facebook_verify_is_file": bool(facebook_verify),
     }
 
 
@@ -1885,6 +1901,7 @@ def enter_facebook_tasks_manual(request):
         request,
         "subscribers/facebook_enter_manual.html",
         {
+            "guide_url": _admin_video_urls()["facebook_guide"],
             "facebook_profile": facebook_profile,
             "has_facebook_profile": bool(facebook_profile and facebook_profile.profile_url),
         },
@@ -2184,6 +2201,7 @@ def enter_youtube_tasks_manual(request):
         "video_score": int(video_profile.video_score or 0),
         "video_score_reserved": int(video_profile.video_score_reserved or 0),
     }
+    context["guide_url"] = _admin_video_urls()["youtube_guide"]
     return render(request, "subscribers/youtube_enter_manual.html", context)
 
 
@@ -2526,6 +2544,11 @@ def profile_page(request, profile_mode=None):
 @require_POST
 def update_admin_videos(request):
     row = AdminVideo.objects.filter(pk=1).first() or AdminVideo(pk=1)
+    if request.POST.get("clear_task_video_file_tiktok") == "1" and row.task_video_file_tiktok:
+        row.task_video_file_tiktok.delete(save=False)
+        row.task_video_file_tiktok = None
+    if request.FILES.get("task_video_file_tiktok"):
+        row.task_video_file_tiktok = request.FILES["task_video_file_tiktok"]
     if request.POST.get("clear_home_video_file") == "1" and row.home_video_file:
         row.home_video_file.delete(save=False)
         row.home_video_file = None
@@ -4393,7 +4416,10 @@ def tiktok_discovery(request):
 @require_GET
 def tiktok_profile(request):
     creator_profile = TikTokCreatorProfile.objects.filter(user=request.user).first()
-    return render(request, "subscribers/tiktok_profile.html", {"creator_profile": creator_profile})
+    return render(request, "subscribers/tiktok_profile.html", {
+        "creator_profile": creator_profile,
+        "guide_url": _admin_video_urls()["tiktok_guide"],
+    })
 
 
 @login_required
