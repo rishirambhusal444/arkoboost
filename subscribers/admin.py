@@ -2,6 +2,7 @@ from django.contrib import admin
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.db.models import Count
 
 from .models import (
     AdminVideo,
@@ -35,9 +36,12 @@ class ChannelCircleAdmin(admin.ModelAdmin):
     search_fields = ("name", "description", "slug")
     prepopulated_fields = {"slug": ("name",)}
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(total_members=Count("memberships"))
+
     @admin.display(description="Members")
     def member_count(self, obj):
-        return obj.memberships.count()
+        return obj.total_members
 
 
 @admin.register(CircleMembership)

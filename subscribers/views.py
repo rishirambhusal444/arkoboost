@@ -1927,19 +1927,9 @@ def manual_facebook_tasks(request):
         .filter(user=request.user, followed_status__in=FACEBOOK_PENDING_STATUSES)
         .order_by("-updated_at", "-created_at")
     )
-    verified_target_ids = {
-        row["target_profile_id"]
-        for row in ManualFacebookFollowTaskAssign.objects.filter(
-            user=request.user,
-            followed_status=ManualFacebookFollowTaskAssign.STATUS_VERIFIED,
-        ).values("target_profile_id")
-    }
     unverified_target_ids = {
-        row["target_profile_id"]
-        for row in ManualFacebookFollowTaskAssign.objects.filter(
-            user=request.user,
-            followed_status=ManualFacebookFollowTaskAssign.STATUS_UNVERIFIED,
-        ).values("target_profile_id")
+        row.target_profile_id for row in pending_rows
+        if row.followed_status == ManualFacebookFollowTaskAssign.STATUS_UNVERIFIED
     }
     video_urls = _admin_video_urls()
     return render(
@@ -1948,7 +1938,6 @@ def manual_facebook_tasks(request):
         {
             "facebook_profile": facebook_profile,
             "pending_rows": pending_rows,
-            "verified_target_ids": verified_target_ids,
             "unverified_target_ids": unverified_target_ids,
             "facebook_verify_error": request.session.pop("facebook_verify_error", ""),
             "facebook_last_scan_matched": int(request.session.pop("facebook_last_scan_matched", 0) or 0),
@@ -2830,22 +2819,16 @@ def manual_youtube_tasks(request):
     _assign_tasks_for_manual_receiver(request.user, manual_profile)
 
     _run_throttled_rebalance(now, "manual", online_minutes=ACTIVITY_WINDOW_MINUTES)
-    manual_unverified_target_ids = set(
-        ManualSubscribeTaskAssign.objects.filter(
-            user=request.user,
-            subscribed_status=ManualSubscribeTaskAssign.STATUS_UNVERIFIED,
-        ).values_list("target_profile_id", flat=True)
-    )
-    manual_task_context = {
-        "manual_unverified_target_ids": manual_unverified_target_ids,
-        "total_view_hours": round((profile.channel_total_view_count or 0) / 60, 2) if profile else 0,
-    }
     pending_rows = list(
         ManualSubscribeTaskAssign.objects.select_related("target_profile__user")
         .filter(user=request.user, subscribed_status__in=MANUAL_PENDING_STATUSES)
         .order_by("-updated_at", "-created_at")
     )
     manual_visible_targets = [row.target_profile for row in pending_rows]
+    manual_unverified_target_ids = {
+        row.target_profile_id for row in pending_rows
+        if row.subscribed_status == ManualSubscribeTaskAssign.STATUS_UNVERIFIED
+    }
     manual_verify_row_error = request.session.pop("manual_verify_row_error", "")  
     show_filter_guide = bool(request.session.pop("show_filter_guide", False))
     manual_last_scan_matched = int(request.session.pop("manual_last_scan_matched", 0) or 0)
@@ -2862,11 +2845,11 @@ def manual_youtube_tasks(request):
             "total_subscriber": profile.subscriber_change_since_last_scan if profile else 0,
             "total_subscribed_channel": profile.subscribed_channel_count if profile else 0,
             "video_total_view": profile.channel_total_view_count if profile else 0,
-            "total_view_hours": manual_task_context["total_view_hours"],
+            "total_view_hours": round((profile.channel_total_view_count or 0) / 60, 2) if profile else 0,
             "video_total_count": profile.channel_video_count if profile else 0,
             "manual_visible_targets": manual_visible_targets, 
             "manual_unverified_count": len(pending_rows),
-            "manual_unverified_target_ids": manual_task_context["manual_unverified_target_ids"], 
+            "manual_unverified_target_ids": manual_unverified_target_ids,
             "manual_verify_row_error": manual_verify_row_error,  
             "manual_total_verified": int(getattr(manual_profile, "total_verified", 0) or 0), 
             "manual_last_scan_matched": manual_last_scan_matched,
@@ -4473,11 +4456,8 @@ def tiktok_follow_tasks(request):
     for row in pending_rows:
         row.tiktok_handle = _tiktok_handle_from_profile(row.target_profile)
     unverified_target_ids = {
-        row["target_profile_id"]
-        for row in TikTokFollowTaskAssign.objects.filter(
-            user=request.user,
-            followed_status=TikTokFollowTaskAssign.STATUS_UNVERIFIED,
-        ).values("target_profile_id")
+        row.target_profile_id for row in pending_rows
+        if row.followed_status == TikTokFollowTaskAssign.STATUS_UNVERIFIED
     }
     return render(
         request,
