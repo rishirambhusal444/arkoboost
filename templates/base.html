@@ -96,6 +96,10 @@
         .account-toggle::-webkit-details-marker { display: none; }
         .mobile-profile-label, .account-icon { display: none; }
 
+        #account-dropdown:not([open]) > .account-menu {
+            display: none;
+        }
+
         .account-menu {
             position: absolute;
             right: 0;
@@ -389,7 +393,7 @@
                         </summary>
                         <div class="account-menu">
                             <a href="{% url 'subscribers:profile' %}">
-                                {% include 'subscribers/partials/account_icon.html' %} Go to profile
+                                {% include 'subscribers/partials/account_icon.html' %} Profile
                             </a>
                             <form method="post" action="{% url 'subscribers:logout' %}">
                                 {% csrf_token %}
@@ -432,6 +436,9 @@
     <script>
         (function () {
             const dropdown = document.getElementById("account-dropdown");
+            window.addEventListener("pageshow", function () {
+                dropdown.open = false;
+            });
             document.addEventListener("click", function (event) {
                 if (!dropdown.contains(event.target)) dropdown.open = false;
             });
