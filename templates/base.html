@@ -83,6 +83,7 @@
         }
 
         .account-toggle {
+            list-style: none;
             background: #fff;
             border: 1px solid #ececec;
             border-radius: 999px;
@@ -91,6 +92,9 @@
             font-weight: 600;
             cursor: pointer;
         }
+
+        .account-toggle::-webkit-details-marker { display: none; }
+        .mobile-profile-label, .account-icon { display: none; }
 
         .account-menu {
             position: absolute;
@@ -102,16 +106,19 @@
             border-radius: 10px;
             box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
             padding: 0.35rem;
-            display: none;
             z-index: 1200;
         }
 
-        .account-menu.open {
-            display: block;
-        }
-
-        .account-menu a {
-            display: block;
+        .account-menu a, .account-menu button {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            width: 100%;
+            border: 0;
+            background: transparent;
+            text-align: left;
+            cursor: pointer;
+            font: inherit;
             padding: 0.5rem 0.65rem;
             border-radius: 8px;
             text-decoration: none;
@@ -119,13 +126,9 @@
             font-size: 0.92rem;
         }
 
-        .account-menu a:hover {
+        .account-menu a:hover, .account-menu button:hover {
             background: #f6f6f6;
             color: #111;
-        }
-
-        .mobile-logout {
-            display: none;
         }
 
         /* Messages */
@@ -331,30 +334,30 @@
                 padding-top: 0;
             }
 
-            .nav-links .account-item {
-                display: none;
-            }
-
-            .mobile-logout {
-                display: list-item;
-            }
-
-            .mobile-logout button {
+            .account-name { display: none; }
+            .mobile-profile-label, .account-icon { display: inline-block; }
+            .account-icon { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
+            .account-toggle {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
                 min-height: 44px;
-                padding: 0.5rem 1rem;
-                border: 1px solid #d8dce3;
+                padding: 0.5rem 0.8rem;
+                border: 1.5px solid currentColor;
                 border-radius: 10px;
-                background: #fff;
-                color: #202632;
-                font: inherit;
-                font-weight: 600;
-                cursor: pointer;
+                color: #202020;
             }
-
-            .mobile-logout button:focus-visible {
-                outline: 3px solid #1877f2;
-                outline-offset: 2px;
+            .account-toggle::after {
+                content: "";
+                width: 0.45rem;
+                height: 0.45rem;
+                border: solid currentColor;
+                border-width: 0 2px 2px 0;
+                transform: translateY(-2px) rotate(45deg);
             }
+            details[open] > .account-toggle::after { transform: translateY(2px) rotate(225deg); }
+            .account-menu a, .account-menu button { min-height: 44px; }
+            .account-menu form { border-top: 1px solid #ececec; }
         }
 
         {% block extra_css %} {% endblock %}
@@ -369,26 +372,36 @@
         </a>
         <ul class="nav-links">
             {% if user.is_authenticated %}
-                <li class="mobile-logout">
-                    <form method="post" action="{% url 'subscribers:logout' %}">
-                        {% csrf_token %}
-                        <button type="submit">Logout</button>
-                    </form>
-                </li>
                 <li class="account-item">
-                    <button type="button" id="accountToggle" class="account-toggle" aria-expanded="false" aria-controls="accountMenu">
-                        {% with profile=user.subscriber_profiles.first %}
-                            {% if profile %}
-                                {{ profile.channel_title|default:profile.handle|default:user.handle|default:user.username }}
-                            {% else %}
-                                {{ user.handle|default:user.username }}
-                            {% endif %}
-                        {% endwith %}
-                    </button>
-                    <div class="account-menu" id="accountMenu">
-                        <a href="{% url 'subscribers:profile' %}">Profile</a>
-                        <a href="{% url 'subscribers:logout' %}">Logout</a>
-                    </div>
+                    <details id="account-dropdown">
+                        <summary class="account-toggle">
+                            {% include 'subscribers/partials/account_icon.html' %}
+                            <span class="mobile-profile-label">Profile</span>
+                            <span class="account-name">
+                                {% with profile=user.subscriber_profiles.first %}
+                                    {% if profile %}
+                                        {{ profile.channel_title|default:profile.handle|default:user.handle|default:user.username }}
+                                    {% else %}
+                                        {{ user.handle|default:user.username }}
+                                    {% endif %}
+                                {% endwith %}
+                            </span>
+                        </summary>
+                        <div class="account-menu">
+                            <a href="{% url 'subscribers:profile' %}">
+                                {% include 'subscribers/partials/account_icon.html' %} Go to profile
+                            </a>
+                            <form method="post" action="{% url 'subscribers:logout' %}">
+                                {% csrf_token %}
+                                <button type="submit">
+                                    <svg class="account-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M10 4H4v16h6m4-13 5 5-5 5m5-5H9"/>
+                                    </svg>
+                                    Logout
+                                </button>
+                            </form>
+                        </div>
+                    </details>
                 </li>
             {% else %}
                 <li><a href="{% url 'subscribers:login' %}">Login</a></li>
@@ -418,20 +431,14 @@
     {% if user.is_authenticated %}
     <script>
         (function () {
-            const toggle = document.getElementById("accountToggle");
-            const menu = document.getElementById("accountMenu");
-            if (!toggle || !menu) return;
-
-            toggle.addEventListener("click", function () {
-                const willOpen = !menu.classList.contains("open");
-                menu.classList.toggle("open", willOpen);
-                toggle.setAttribute("aria-expanded", willOpen ? "true" : "false");
-            });
-
+            const dropdown = document.getElementById("account-dropdown");
             document.addEventListener("click", function (event) {
-                if (!menu.contains(event.target) && !toggle.contains(event.target)) {
-                    menu.classList.remove("open");
-                    toggle.setAttribute("aria-expanded", "false");
+                if (!dropdown.contains(event.target)) dropdown.open = false;
+            });
+            dropdown.addEventListener("keydown", function (event) {
+                if (event.key === "Escape" && dropdown.open) {
+                    dropdown.open = false;
+                    dropdown.querySelector("summary").focus();
                 }
             });
         })();
