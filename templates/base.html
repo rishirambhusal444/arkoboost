@@ -94,7 +94,15 @@
         }
 
         .account-toggle::-webkit-details-marker { display: none; }
-        .mobile-profile-label, .account-icon { display: none; }
+        .account-icon { display: none; }
+        .account-name {
+            display: inline-block;
+            max-width: min(45vw, 20rem);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
 
         #account-dropdown:not([open]) > .account-menu {
             display: none;
@@ -329,24 +337,26 @@
             nav {
                 position: sticky;
                 top: 0;
-                flex-wrap: wrap;
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr);
                 gap: 0.6rem;
                 padding: 0.65rem 0.9rem;
             }
+
+            nav ul, .account-item { min-width: 0; max-width: 100%; }
+            .logo { font-size: clamp(1rem, 5vw, 1.4rem); }
 
             main {
                 padding-top: 0;
             }
 
-            .account-name { display: none; }
-            .mobile-profile-label, .account-icon { display: inline-block; }
-            .account-icon { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
+            .account-icon { display: inline-block; width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
             .account-toggle {
                 display: flex;
                 align-items: center;
-                gap: 0.5rem;
+                gap: 0.35rem;
                 min-height: 44px;
-                padding: 0.5rem 0.8rem;
+                padding: 0.5rem 0.6rem;
                 border: 1.5px solid currentColor;
                 border-radius: 10px;
                 color: #202020;
@@ -355,6 +365,7 @@
                 content: "";
                 width: 0.45rem;
                 height: 0.45rem;
+                flex-shrink: 0;
                 border: solid currentColor;
                 border-width: 0 2px 2px 0;
                 transform: translateY(-2px) rotate(45deg);
@@ -380,16 +391,7 @@
                     <details id="account-dropdown">
                         <summary class="account-toggle">
                             {% include 'subscribers/partials/account_icon.html' %}
-                            <span class="mobile-profile-label">Profile</span>
-                            <span class="account-name">
-                                {% with profile=user.subscriber_profiles.first %}
-                                    {% if profile %}
-                                        {{ profile.channel_title|default:profile.handle|default:user.handle|default:user.username }}
-                                    {% else %}
-                                        {{ user.handle|default:user.username }}
-                                    {% endif %}
-                                {% endwith %}
-                            </span>
+                            <span class="account-name">{% firstof profile_settings_handle user.get_profile_menu_label %}</span>
                         </summary>
                         <div class="account-menu">
                             <a href="{% url 'subscribers:profile' %}">

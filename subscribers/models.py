@@ -68,6 +68,16 @@ class User(AbstractBaseUser, PermissionsMixin):
     def get_short_name(self):
         return self.handle or self.username
 
+    def get_profile_menu_label(self):
+        channel_handle = self.subscriber_profiles.values_list("handle", flat=True).first()
+        for handle in (channel_handle, self.handle):
+            if handle and handle.startswith("@"):
+                return handle
+        manual_profile = getattr(self, "manual_subscribe_profile_user", None)
+        if manual_profile and manual_profile.handle.startswith("@"):
+            return manual_profile.handle
+        return self.username
+
     def __str__(self):
         return self.handle or self.username
 
